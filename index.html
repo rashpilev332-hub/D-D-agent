@@ -1,0 +1,3068 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מגילת המבוך | מחולל משחקי מבוכים ודרקונים עם AI</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="vault_crypto.js"></script>
+  <style>
+    :root {
+      --bg-obsidian: #090b12;
+      --bg-card: rgba(18, 22, 36, 0.82);
+      --gold-primary: #f59e0b;
+      --gold-soft: #fbbf24;
+      --arcane-teal: #14b8a6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Heebo', system-ui, sans-serif;
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(ellipse at 15% 10%, rgba(245, 158, 11, 0.08), transparent 45%),
+        radial-gradient(ellipse at 85% 25%, rgba(20, 184, 166, 0.07), transparent 40%),
+        radial-gradient(ellipse at 50% 90%, rgba(99, 102, 241, 0.06), transparent 50%);
+      color: #f3f4f6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-fantasy {
+      font-family: 'Frank Ruhl Libre', Georgia, serif;
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(245, 158, 11, 0.18);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    .glass-card:hover {
+      border-color: rgba(245, 158, 11, 0.34);
+    }
+
+    .gold-btn {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #0b0d14;
+      font-weight: 700;
+      box-shadow: 0 4px 20px rgba(245, 158, 11, 0.32);
+      transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .gold-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+      box-shadow: 0 8px 28px rgba(245, 158, 11, 0.45);
+    }
+
+    .gold-btn:active {
+      transform: translateY(0);
+    }
+
+    .arcane-btn {
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.22), rgba(13, 148, 136, 0.32));
+      border: 1px solid rgba(45, 212, 191, 0.42);
+      color: #99f6e4;
+      transition: all 0.2s ease;
+    }
+
+    .arcane-btn:hover {
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.34), rgba(13, 148, 136, 0.45));
+      border-color: rgba(94, 234, 212, 0.68);
+    }
+
+    .nav-tab {
+      color: #cbd5e1;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover {
+      color: #fef3c7;
+    }
+
+    .nav-tab.active {
+      color: #fbbf24;
+      border-bottom-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    /* Subtle scrollbar for chat & logs */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(245, 158, 11, 0.35);
+      border-radius: 999px;
+    }
+
+    /* Dice roll animation */
+    @keyframes diceSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(90deg) scale(1.12); }
+      50% { transform: rotate(190deg) scale(0.95); }
+      75% { transform: rotate(280deg) scale(1.1); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    .dice-rolling {
+      animation: diceSpin 0.52s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-up {
+      animation: fadeUp 0.35s ease-out forwards;
+    }
+
+    .ember-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.72;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s ease;
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-amber-100">
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-40 border-b border-amber-500/15 bg-[#090b12]/88 backdrop-blur-lg">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <!-- Brand -->
+      <button id="brandBtn" class="flex items-center gap-2.5 text-right focus:outline-none">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-400/40 bg-gradient-to-br from-amber-500/25 to-indigo-950 shadow-inner">
+          <i data-lucide="flame" class="h-5 w-5 text-amber-400"></i>
+        </div>
+        <div>
+          <span class="font-fantasy block text-xl font-bold leading-none tracking-wide text-amber-300">מגילת המבוך</span>
+          <span class="block text-[11px] font-medium text-slate-400">שליט מבוך AI ומחולל הרפתקאות</span>
+        </div>
+      </button>
+
+      <!-- Desktop Tabs -->
+      <nav class="hidden items-center gap-1 md:flex" aria-label="ניווט ראשי">
+        <button data-tab="generator" class="nav-tab active flex items-center gap-1.5 rounded-t-lg px-4 py-2 text-sm font-medium">
+          <i data-lucide="sparkles" class="h-4 w-4"></i>
+          מחולל הרפתקאות
+        </button>
+        <button data-tab="bot" class="nav-tab flex items-center gap-1.5 rounded-t-lg px-4 py-2 text-sm font-medium">
+          <i data-lucide="message-square-text" class="h-4 w-4"></i>
+          בוט שליט המבוך
+        </button>
+        <button data-tab="dice" class="nav-tab flex items-center gap-1.5 rounded-t-lg px-4 py-2 text-sm font-medium">
+          <i data-lucide="dices" class="h-4 w-4"></i>
+          קוביות ונפחייה
+        </button>
+        <button data-tab="multiplayer" class="nav-tab flex items-center gap-1.5 rounded-t-lg px-4 py-2 text-sm font-medium">
+          <i data-lucide="users" class="h-4 w-4"></i>
+          חדר חברים
+          <span id="partyOnlineDot" class="hidden h-2 w-2 rounded-full bg-emerald-400"></span>
+        </button>
+        <button data-tab="admin" class="nav-tab flex items-center gap-1.5 rounded-t-lg px-4 py-2 text-sm font-medium">
+          <i data-lucide="settings-2" class="h-4 w-4"></i>
+          ניהול ולמידה
+        </button>
+        <button data-tab="library" class="nav-tab flex items-center gap-1.5 rounded-t-lg px-4 py-2 text-sm font-medium">
+          <i data-lucide="book-open" class="h-4 w-4"></i>
+          הארכיון שלי
+          <span id="savedCountBadge" class="mr-1 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[11px] text-amber-300">0</span>
+        </button>
+      </nav>
+
+      <!-- Right controls -->
+      <div class="flex items-center gap-2">
+        <button id="openAuthBtn" class="flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/20">
+          <i data-lucide="shield-check" class="h-4 w-4 text-emerald-400"></i>
+          <span id="authBtnLabel">כניסה ואבטחה</span>
+        </button>
+        <button id="soundToggleBtn" title="הפעל / השתק צלילים" class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900/80 text-slate-300 transition hover:border-amber-500/40 hover:text-amber-300">
+          <i id="soundIcon" data-lucide="volume-2" class="h-4 w-4"></i>
+        </button>
+        <button id="mobileMenuBtn" class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900/80 text-slate-200 md:hidden" aria-label="תפריט">
+          <i data-lucide="menu" class="h-5 w-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobileNav" class="hidden border-t border-slate-800 bg-[#0b0e17] px-4 py-2 md:hidden">
+      <div class="grid grid-cols-3 gap-2">
+        <button data-tab="generator" class="nav-tab active flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium">
+          <i data-lucide="sparkles" class="h-4 w-4"></i>
+          מחולל
+        </button>
+        <button data-tab="bot" class="nav-tab flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium">
+          <i data-lucide="message-square-text" class="h-4 w-4"></i>
+          בוט DM
+        </button>
+        <button data-tab="dice" class="nav-tab flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium">
+          <i data-lucide="dices" class="h-4 w-4"></i>
+          קוביות
+        </button>
+        <button data-tab="multiplayer" class="nav-tab flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium">
+          <i data-lucide="users" class="h-4 w-4"></i>
+          חברים
+        </button>
+        <button data-tab="admin" class="nav-tab flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium">
+          <i data-lucide="settings-2" class="h-4 w-4"></i>
+          ניהול
+        </button>
+        <button data-tab="library" class="nav-tab flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium">
+          <i data-lucide="book-open" class="h-4 w-4"></i>
+          הארכיון
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 pb-16 pt-5 sm:px-6">
+
+    <!-- ======================= TAB 1: HERO & GENERATOR ======================= -->
+    <section id="tab-generator" class="tab-panel space-y-6">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-3xl border border-amber-500/25 shadow-2xl">
+        <img
+          src="hero.png"
+          alt="מבצר מבוך עתיק עם דרקון צללים"
+          class="h-[310px] w-full object-cover object-center sm:h-[360px]"
+        />
+        <canvas id="emberCanvas" class="ember-canvas"></canvas>
+        <div class="absolute inset-0 bg-gradient-to-l from-[#090b12]/92 via-[#090b12]/68 to-[#090b12]/35"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-[#090b12] via-transparent to-transparent"></div>
+
+        <div class="absolute inset-0 flex flex-col justify-center p-6 sm:p-10 md:max-w-2xl">
+          <div class="mb-3 inline-flex w-fit items-center gap-2 rounded-full border border-amber-400/35 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-200 backdrop-blur-sm">
+            <i data-lucide="wand-sparkles" class="h-3.5 w-3.5"></i>
+            סטודיו ליצירת מערכות מבוכים ודרקונים בעברית
+          </div>
+          <h1 class="font-fantasy text-3xl font-black leading-tight text-white sm:text-5xl">
+            המצא עולמות. <span class="text-amber-400">גלגל גורלות.</span>
+          </h1>
+          <p class="mt-3 max-w-xl text-sm leading-relaxed text-slate-200 sm:text-base">
+            בנה הרפתקה שלמה בלחיצה אחת — עם נבלים, מבוכים, אוצרות ובוט שליט מבוך אינטראקטיבי שמגיב לכל פעולה שלך בזמן אמת עם זריקות קובייה.
+          </p>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <button id="heroStartBotBtn" class="gold-btn flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm">
+              <i data-lucide="swords" class="h-4 w-4"></i>
+              התחל לשחק עם הבוט
+            </button>
+            <button id="heroRandomQuestBtn" class="arcane-btn flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold">
+              <i data-lucide="shuffle" class="h-4 w-4"></i>
+              הפתע אותי בהרפתקה
+            </button>
+            <button id="heroMultiplayerBtn" class="flex items-center gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/15 px-5 py-2.5 text-sm font-semibold text-indigo-200 transition hover:bg-indigo-500/25">
+              <i data-lucide="globe" class="h-4 w-4"></i>
+              שחק עם חברים אונליין
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Generator Controls -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-fantasy text-2xl font-bold text-amber-300">מחולל הרפתקאות AI</h2>
+            <p class="text-xs text-slate-400">בחר סגנון, דרגה ורעיון מותאם אישית כדי ליצור תסריט משחק מלא.</p>
+          </div>
+          <span class="rounded-full border border-teal-500/30 bg-teal-500/10 px-3 py-1 text-xs text-teal-300">
+            מנוע יצירה מקומי מיידי
+          </span>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label for="genreSelect" class="mb-1.5 block text-xs font-medium text-slate-300">סגנון המערכה</label>
+            <select id="genreSelect" class="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none">
+              <option value="dark">פנטזיה אפלה ומצמררת</option>
+              <option value="high">פנטזיה גבוהה ואפית</option>
+              <option value="mystery">מסתורין וחקירה עירונית</option>
+              <option value="sea">פיראטים וימים סוערים</option>
+              <option value="gothic">אימה גותית וערפדים</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="tierSelect" class="mb-1.5 block text-xs font-medium text-slate-300">רמת החבורה (דרגות)</label>
+            <select id="tierSelect" class="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none">
+              <option value="1">דרגות 1–3 (מתחילים)</option>
+              <option value="2" selected>דרגות 4–7 (הרפתקנים)</option>
+              <option value="3">דרגות 8–12 (גיבורים)</option>
+              <option value="4">דרגות 13+ (אגדות)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="lengthSelect" class="mb-1.5 block text-xs font-medium text-slate-300">אורך ההרפתקה</label>
+            <select id="lengthSelect" class="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none">
+              <option value="oneshot">מפגש חד-פעמי (One-Shot)</option>
+              <option value="mini">מיני-קמפיין (3 מפגשים)</option>
+              <option value="epic">קמפיין אפי מלא</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="customPromptInput" class="mb-1.5 block text-xs font-medium text-slate-300">רעיון אישי (אופציונלי)</label>
+            <input
+              id="customPromptInput"
+              type="text"
+              placeholder="למשל: דרקון קרח שמסתתר בספרייה..."
+              class="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-center gap-3">
+          <button id="generateQuestBtn" class="gold-btn flex items-center gap-2 rounded-xl px-6 py-3 text-sm">
+            <i data-lucide="sparkles" class="h-4 w-4"></i>
+            המצא הרפתקה חדשה
+          </button>
+          <button id="saveQuestBtn" class="arcane-btn flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium">
+            <i data-lucide="bookmark-plus" class="h-4 w-4"></i>
+            שמור בארכיון
+          </button>
+          <button id="copyQuestBtn" class="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-3 text-sm text-slate-200 transition hover:border-amber-500/40 hover:text-amber-200">
+            <i data-lucide="copy" class="h-4 w-4"></i>
+            העתק טקסט
+          </button>
+        </div>
+      </div>
+
+      <!-- Generated Quest Output -->
+      <div id="questResultCard" class="glass-card fade-up overflow-hidden rounded-2xl">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ======================= TAB 2: AI DUNGEON MASTER BOT ======================= -->
+    <section id="tab-bot" class="tab-panel hidden">
+      <div class="grid gap-5 lg:grid-cols-12">
+        <!-- Main Chat Area -->
+        <div class="lg:col-span-8">
+          <div class="glass-card flex h-[74vh] min-h-[540px] flex-col overflow-hidden rounded-2xl">
+            <!-- Scene Header -->
+            <div class="relative h-28 shrink-0 overflow-hidden border-b border-amber-500/20">
+              <img
+                src="cavern.png"
+                alt="מערת מקדש עתיקה"
+                class="h-full w-full object-cover object-center opacity-75"
+              />
+              <div class="absolute inset-0 bg-gradient-to-l from-[#090b12]/95 via-[#090b12]/70 to-[#090b12]/35"></div>
+              <div class="absolute inset-0 flex items-center justify-between gap-3 px-4 sm:px-5">
+                <div class="flex items-center gap-3">
+                  <img
+                    src="dm.png"
+                    alt="שליט המבוך"
+                    class="h-14 w-14 rounded-full border-2 border-amber-400/70 object-cover shadow-lg"
+                  />
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <h2 class="font-fantasy text-xl font-bold text-amber-200">שליט המבוך (AI DM)</h2>
+                      <span class="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                    </div>
+                    <p id="activeBotQuestTitle" class="text-xs text-slate-300">סשן פעיל: מבצר אפר השמש</p>
+                  </div>
+                </div>
+                <button id="resetBotBtn" class="flex items-center gap-1.5 rounded-lg border border-slate-600/80 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-200 transition hover:border-amber-400/50 hover:text-amber-300">
+                  <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+                  התחל מחדש
+                </button>
+              </div>
+            </div>
+
+            <!-- Enemy Banner (shows only during combat) -->
+            <div id="enemyBanner" class="hidden border-b border-red-500/30 bg-red-950/45 px-4 py-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 font-bold text-red-300">
+                  <i data-lucide="skull" class="h-4 w-4"></i>
+                  <span id="enemyNameLabel">אויב</span>
+                  <span class="rounded bg-red-500/20 px-1.5 py-0.5 text-[11px]">AC <span id="enemyAcLabel">14</span></span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-red-200"><span id="enemyHpLabel">30</span> / <span id="enemyMaxHpLabel">30</span> HP</span>
+                  <div class="h-2 w-28 overflow-hidden rounded-full bg-slate-900">
+                    <div id="enemyHpBar" class="h-full bg-gradient-to-l from-red-500 to-orange-500 transition-all duration-300" style="width: 100%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Chat Messages -->
+            <div id="chatMessages" class="custom-scroll flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Quick Suggested Actions -->
+            <div id="quickActionsBar" class="flex flex-wrap gap-2 border-t border-slate-800/90 bg-slate-950/50 px-4 py-2.5">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Chat Input Form -->
+            <form id="chatForm" class="flex items-center gap-2 border-t border-amber-500/15 bg-slate-950/85 p-3">
+              <input
+                id="chatInput"
+                type="text"
+                placeholder="כתוב מה הדמות שלך עושה... (למשל: אני בוחן את המזבח, מטיל קסם, תוקף בחרב)"
+                class="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                autocomplete="off"
+              />
+              <button type="submit" class="gold-btn flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm">
+                <i data-lucide="send" class="h-4 w-4"></i>
+                שלח
+              </button>
+            </form>
+          </div>
+          <p class="mt-2 text-center text-[11px] text-slate-400">
+            טיפ: שליט המבוך רץ מקומית בדפדפן בזמן אמת — נסה פעולות כמו "תוקף", "מכשף", "מחפש מלכודות", "מדבר איתו" או "שותה שיקוי".
+          </p>
+        </div>
+
+        <!-- Companion Character Sheet -->
+        <aside class="space-y-4 lg:col-span-4">
+          <div class="glass-card rounded-2xl p-5">
+            <div class="mb-4 flex items-center justify-between">
+              <h3 class="font-fantasy text-xl font-bold text-amber-300">דף גיבור חי</h3>
+              <span class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300">דרגה <span id="heroLevel">1</span></span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="mb-1 block text-[11px] text-slate-400">שם הדמות</label>
+                <input id="heroNameInput" type="text" value="אריאל שומר הצל" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-sm text-white focus:border-amber-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] text-slate-400">מקצוע</label>
+                <select id="heroClassSelect" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-sm text-white focus:border-amber-500 focus:outline-none">
+                  <option value="לוחם">לוחם</option>
+                  <option value="קוסם">קוסם</option>
+                  <option value="נוכל">נוכל</option>
+                  <option value="כוהן">כוהן</option>
+                  <option value="סייר">סייר</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- HP Bar -->
+            <div class="mt-4">
+              <div class="mb-1 flex items-center justify-between text-xs">
+                <span class="flex items-center gap-1 font-medium text-rose-300">
+                  <i data-lucide="heart" class="h-3.5 w-3.5"></i>
+                  נקודות פגיעה (HP)
+                </span>
+                <span class="font-bold text-white"><span id="heroHp">32</span> / <span id="heroMaxHp">32</span></span>
+              </div>
+              <div class="h-2.5 overflow-hidden rounded-full bg-slate-900">
+                <div id="heroHpBar" class="h-full rounded-full bg-gradient-to-l from-rose-500 to-emerald-500 transition-all duration-300" style="width: 100%"></div>
+              </div>
+            </div>
+
+            <!-- Stats Row -->
+            <div class="mt-4 grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-xl border border-slate-700/80 bg-slate-900/70 p-2.5">
+                <span class="block text-[10px] text-slate-400">דרג"ש (AC)</span>
+                <span id="heroAc" class="text-lg font-bold text-sky-300">15</span>
+              </div>
+              <div class="rounded-xl border border-slate-700/80 bg-slate-900/70 p-2.5">
+                <span class="block text-[10px] text-slate-400">זהב (GP)</span>
+                <span id="heroGold" class="text-lg font-bold text-amber-300">45</span>
+              </div>
+              <div class="rounded-xl border border-slate-700/80 bg-slate-900/70 p-2.5">
+                <span class="block text-[10px] text-slate-400">ניסיון (XP)</span>
+                <span id="heroXp" class="text-lg font-bold text-teal-300">0</span>
+              </div>
+            </div>
+
+            <!-- Stage Progress (5-Stage Story Circle) -->
+            <div class="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3">
+              <div class="flex items-center justify-between text-xs text-amber-200">
+                <span class="font-semibold">מעגל הסיפור (5 שלבים)</span>
+                <span id="stageLabel">שלב 1 מתוך 5</span>
+              </div>
+              <div id="stageNameLabel" class="mt-0.5 text-[11px] font-bold text-white">עולם רגיל וקריאה להרפתקה</div>
+              <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-900">
+                <div id="stageProgressBar" class="h-full rounded-full bg-amber-400 transition-all duration-300" style="width: 20%"></div>
+              </div>
+              <div class="mt-2.5 flex items-center justify-between border-t border-amber-500/15 pt-2">
+                <span class="flex items-center gap-1 text-[10px] font-semibold text-emerald-300">
+                  <i data-lucide="shield-check" class="h-3 w-3"></i>
+                  עקרונות בוט פעילים (ניתן לעריכה בניהול)
+                </span>
+                <button id="openRulesModalBtn" class="text-[10px] font-semibold text-amber-300 underline hover:text-amber-200">
+                  צפה בכללים
+                </button>
+              </div>
+            </div>
+
+            <!-- Active Consequences & Continuity Tracker -->
+            <div class="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-[11px]">
+              <div>
+                <span class="font-semibold text-rose-300">פציעות / עומס מצטבר:</span>
+                <div id="conditionsList" class="mt-1 flex flex-wrap gap-1 text-slate-300">אין פציעות פעילות</div>
+              </div>
+              <div class="border-t border-slate-800 pt-2">
+                <span class="font-semibold text-indigo-300">מעקב חפצים שאבדו/נפלו:</span>
+                <div id="droppedItemsList" class="mt-1 flex flex-wrap gap-1 text-slate-400">הכל ברשותך</div>
+              </div>
+              <div class="border-t border-slate-800 pt-2">
+                <span class="font-semibold text-teal-300">גיוון פרקים (מניעת חזרה):</span>
+                <div id="sceneVarietyLabel" class="mt-0.5 text-slate-300">שטח ושגרה</div>
+              </div>
+            </div>
+
+            <!-- Inventory -->
+            <div class="mt-4">
+              <div class="mb-2 flex items-center justify-between">
+                <h4 class="text-xs font-semibold text-slate-300">ציוד וחפצים</h4>
+                <button id="usePotionBtn" class="rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-300 transition hover:bg-emerald-500/25">
+                  שתה שיקוי ריפוי
+                </button>
+              </div>
+              <div id="inventoryList" class="flex flex-wrap gap-1.5">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick D20 Widget -->
+          <div class="glass-card rounded-2xl p-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h4 class="text-sm font-bold text-amber-300">גלגול קובייה מהיר (d20)</h4>
+                <p class="text-[11px] text-slate-400">משלח את התוצאה ישר לחדר המשחק</p>
+              </div>
+              <button id="quickD20Btn" class="gold-btn flex h-12 w-12 items-center justify-center rounded-xl text-base font-black">
+                d20
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ======================= TAB 3: DICE & LOOT FORGE ======================= -->
+    <section id="tab-dice" class="tab-panel hidden space-y-6">
+      <div class="grid gap-6 lg:grid-cols-12">
+        <!-- Dice Arena -->
+        <div class="glass-card rounded-2xl p-6 lg:col-span-7">
+          <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-fantasy text-2xl font-bold text-amber-300">זירת הקוביות הפוליהדרליות</h2>
+              <p class="text-xs text-slate-400">בחר קובייה, הוסף מתאם ובדוק אם המזל לצידך.</p>
+            </div>
+            <div class="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/90 p-1">
+              <button data-mode="normal" class="roll-mode-btn rounded-lg bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-300">רגיל</button>
+              <button data-mode="adv" class="roll-mode-btn rounded-lg px-3 py-1 text-xs text-slate-400 hover:text-white">יתרון</button>
+              <button data-mode="dis" class="roll-mode-btn rounded-lg px-3 py-1 text-xs text-slate-400 hover:text-white">חיסרון</button>
+            </div>
+          </div>
+
+          <!-- Center Die Display -->
+          <div class="relative flex flex-col items-center justify-center rounded-2xl border border-amber-500/20 bg-gradient-to-b from-slate-900/80 to-indigo-950/35 py-10">
+            <div id="dieVisual" class="flex h-28 w-28 items-center justify-center rounded-3xl border-2 border-amber-400/70 bg-gradient-to-br from-amber-500/20 via-slate-900 to-indigo-950 shadow-[0_0_40px_rgba(245,158,11,0.25)] transition-all">
+              <span id="dieResultNumber" class="font-fantasy text-5xl font-black text-amber-300">20</span>
+            </div>
+            <p id="dieResultDetail" class="mt-4 text-sm text-slate-300">בחר קובייה למטה כדי לגלגל</p>
+            <span id="dieBadge" class="mt-2 hidden rounded-full px-3 py-0.5 text-xs font-bold"></span>
+          </div>
+
+          <!-- Modifier Control -->
+          <div class="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-medium text-slate-300">מתאם (Modifier):</span>
+              <div class="flex items-center gap-2">
+                <button id="modMinusBtn" class="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-slate-200 hover:border-amber-400">-</button>
+                <span id="modValueLabel" class="w-8 text-center text-sm font-bold text-amber-300">+0</span>
+                <button id="modPlusBtn" class="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-slate-200 hover:border-amber-400">+</button>
+              </div>
+            </div>
+            <button id="clearRollLogBtn" class="text-xs text-slate-400 hover:text-amber-300">נקה היסטוריה</button>
+          </div>
+
+          <!-- Dice Buttons -->
+          <div class="mt-5 grid grid-cols-4 gap-2.5 sm:grid-cols-7">
+            <button data-die="4" class="die-btn rounded-xl border border-slate-700 bg-slate-900 py-3 text-center font-bold text-slate-100 transition hover:-translate-y-0.5 hover:border-amber-400 hover:text-amber-300">d4</button>
+            <button data-die="6" class="die-btn rounded-xl border border-slate-700 bg-slate-900 py-3 text-center font-bold text-slate-100 transition hover:-translate-y-0.5 hover:border-amber-400 hover:text-amber-300">d6</button>
+            <button data-die="8" class="die-btn rounded-xl border border-slate-700 bg-slate-900 py-3 text-center font-bold text-slate-100 transition hover:-translate-y-0.5 hover:border-amber-400 hover:text-amber-300">d8</button>
+            <button data-die="10" class="die-btn rounded-xl border border-slate-700 bg-slate-900 py-3 text-center font-bold text-slate-100 transition hover:-translate-y-0.5 hover:border-amber-400 hover:text-amber-300">d10</button>
+            <button data-die="12" class="die-btn rounded-xl border border-slate-700 bg-slate-900 py-3 text-center font-bold text-slate-100 transition hover:-translate-y-0.5 hover:border-amber-400 hover:text-amber-300">d12</button>
+            <button data-die="20" class="die-btn rounded-xl border border-amber-500/50 bg-amber-500/15 py-3 text-center font-bold text-amber-300 transition hover:-translate-y-0.5 hover:bg-amber-500/25">d20</button>
+            <button data-die="100" class="die-btn rounded-xl border border-slate-700 bg-slate-900 py-3 text-center font-bold text-slate-100 transition hover:-translate-y-0.5 hover:border-teal-400 hover:text-teal-300">d100</button>
+          </div>
+
+          <!-- Roll History -->
+          <div class="mt-5">
+            <h4 class="mb-2 text-xs font-semibold text-slate-400">היסטוריית גלגולים אחרונים</h4>
+            <div id="rollHistoryList" class="custom-scroll max-h-40 space-y-1.5 overflow-y-auto text-xs">
+              <p class="text-slate-500">טרם בוצעו גלגולים בסשן זה.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Magic Item & NPC Forge -->
+        <div class="space-y-6 lg:col-span-5">
+          <div class="glass-card rounded-2xl p-6">
+            <h3 class="font-fantasy text-xl font-bold text-teal-300">נפחיית חפצי קסם</h3>
+            <p class="mt-1 text-xs text-slate-400">ייצר חפץ קסום מקורי עם סיפור ותכונות קרב.</p>
+            <button id="forgeItemBtn" class="arcane-btn mt-4 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold">
+              <i data-lucide="gem" class="h-4 w-4"></i>
+              חוש חפץ קסום חדש
+            </button>
+            <div id="forgedItemCard" class="mt-4 rounded-xl border border-slate-700/80 bg-slate-950/70 p-4">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-6">
+            <h3 class="font-fantasy text-xl font-bold text-amber-300">מחולל דמויות ללא שחקן (NPC)</h3>
+            <p class="mt-1 text-xs text-slate-400">זקוק לפונדקאי, מכשפה או בוגד ברגע האחרון?</p>
+            <button id="forgeNpcBtn" class="gold-btn mt-4 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm">
+              <i data-lucide="user-plus" class="h-4 w-4"></i>
+              המצא דמות NPC
+            </button>
+            <div id="forgedNpcCard" class="mt-4 rounded-xl border border-slate-700/80 bg-slate-950/70 p-4">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= TAB 5: MULTIPLAYER PARTY ROOM ======================= -->
+    <section id="tab-multiplayer" class="tab-panel hidden space-y-6">
+      <div class="glass-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div class="mb-2 inline-flex items-center gap-1.5 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-200">
+              <i data-lucide="globe" class="h-3.5 w-3.5"></i>
+              משחק משותף מרחבי העולם (WebRTC P2P)
+            </div>
+            <h2 class="font-fantasy text-2xl font-bold text-amber-300 sm:text-3xl">חדר החבורה — מולטיפלייר</h2>
+            <p class="mt-1 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+              פתח חדר וקבל קוד הזמנה לשליחה לחברים מכל מקום בעולם. כל חבר שנכנס מסונכרן בזמן אמת לצ'אט הקבוצתי, לגלגולי הקוביות ולהכרזות שליט המבוך (ללא צורך בהרשמה או שרת פרטי).
+            </p>
+          </div>
+          <div id="mpStatusBadge" class="flex items-center gap-2 rounded-full border border-slate-600 bg-slate-900/90 px-3.5 py-1.5 text-xs font-semibold text-slate-300">
+            <span class="h-2.5 w-2.5 rounded-full bg-slate-400"></span>
+            מנותק מחדר
+          </div>
+        </div>
+
+        <div class="mt-6 grid gap-4 md:grid-cols-2">
+          <!-- Host a room -->
+          <div class="rounded-2xl border border-amber-500/25 bg-slate-950/65 p-5">
+            <div class="mb-3 flex items-center gap-2 text-amber-300">
+              <i data-lucide="crown" class="h-5 w-5"></i>
+              <h3 class="text-base font-bold">פתח חדר חדש (מארח)</h3>
+            </div>
+            <p class="text-xs text-slate-400">תקבל קוד חדר ייחודי שתוכל לשלוח לחברים בווטסאפ או בדיסקורד.</p>
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+              <button id="hostRoomBtn" class="gold-btn flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm">
+                <i data-lucide="radio" class="h-4 w-4"></i>
+                צור חדר אונליין
+              </button>
+              <button id="leaveRoomBtn" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 text-sm font-medium text-rose-200 hover:bg-rose-500/25">
+                עזוב חדר
+              </button>
+            </div>
+
+            <div id="hostRoomCodeBox" class="mt-4 hidden rounded-xl border border-amber-400/35 bg-amber-500/10 p-3.5">
+              <span class="block text-[11px] text-amber-200/80">קוד החדר שלך לשיתוף:</span>
+              <div class="mt-1 flex flex-wrap items-center justify-between gap-2">
+                <span id="currentRoomCode" class="font-mono text-xl font-black tracking-widest text-amber-300">----</span>
+                <div class="flex gap-2">
+                  <button id="copyRoomCodeBtn" class="rounded-lg border border-amber-400/40 bg-slate-900 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-slate-800">
+                    העתק קוד
+                  </button>
+                  <button id="copyInviteMsgBtn" class="arcane-btn rounded-lg px-3 py-1.5 text-xs font-medium">
+                    העתק הודעת הזמנה
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Join a room -->
+          <div class="rounded-2xl border border-teal-500/25 bg-slate-950/65 p-5">
+            <div class="mb-3 flex items-center gap-2 text-teal-300">
+              <i data-lucide="log-in" class="h-5 w-5"></i>
+              <h3 class="text-base font-bold">הצטרף לחדר של חבר</h3>
+            </div>
+            <p class="text-xs text-slate-400">הדבק את קוד החדר שקיבלת מהמארח ובחר את שם הדמות שלך.</p>
+            <div class="mt-4 grid gap-2.5 sm:grid-cols-2">
+              <input id="joinNameInput" type="text" placeholder="שם הגיבור שלך..." class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none" />
+              <input id="joinCodeInput" type="text" placeholder="קוד חדר (למשל DRG-4821)" class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm uppercase tracking-wider text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none" />
+            </div>
+            <button id="joinRoomBtn" class="arcane-btn mt-3 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold">
+              <i data-lucide="plug" class="h-4 w-4"></i>
+              התחבר לחדר החבורה
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Party Workspace -->
+      <div class="grid gap-5 lg:grid-cols-12">
+        <!-- Live Party Roster -->
+        <div class="glass-card rounded-2xl p-5 lg:col-span-4">
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="font-fantasy text-xl font-bold text-amber-300">חברי החבורה המחוברים</h3>
+            <span id="partyCountLabel" class="rounded-full bg-indigo-500/20 px-2.5 py-0.5 text-xs font-semibold text-indigo-200">1</span>
+          </div>
+          <div id="partyRosterList" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+          <button id="simulateGuestBtn" class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 py-2 text-xs text-slate-300 transition hover:border-amber-400/40 hover:text-amber-200">
+            <i data-lucide="user-plus" class="h-3.5 w-3.5"></i>
+            הוסף דמות אורחת (תצוגה מוקדמת)
+          </button>
+        </div>
+
+        <!-- Shared Party Chat & Live Rolls -->
+        <div class="glass-card flex h-[430px] flex-col overflow-hidden rounded-2xl lg:col-span-8">
+          <div class="flex items-center justify-between border-b border-amber-500/15 bg-slate-950/70 px-4 py-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="messages-square" class="h-4 w-4 text-teal-300"></i>
+              <h3 class="text-sm font-bold text-white">שולחן המשחק המשותף — צ'אט וקוביות</h3>
+            </div>
+            <div class="flex gap-2">
+              <button id="partyQuickD20Btn" class="rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300 hover:bg-amber-500/25">
+                גלגל d20 לכולם
+              </button>
+              <button id="shareCurrentQuestBtn" class="hidden rounded-lg border border-teal-400/40 bg-teal-500/15 px-3 py-1 text-xs font-medium text-teal-200 hover:bg-teal-500/25">
+                שתף הרפתקה נוכחית
+              </button>
+            </div>
+          </div>
+
+          <div id="partyChatFeed" class="custom-scroll flex-1 space-y-3 overflow-y-auto p-4 text-sm">
+            <!-- Populated by JS -->
+          </div>
+
+          <form id="partyChatForm" class="flex items-center gap-2 border-t border-slate-800 bg-slate-950/85 p-3">
+            <input id="partyChatInput" type="text" placeholder="כתוב הודעה לחבורה..." class="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none" autocomplete="off" />
+            <button type="submit" class="gold-btn rounded-xl px-4 py-2 text-sm">שלח</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= TAB 6: ADMIN & LEARNING ENGINE ======================= -->
+    <section id="tab-admin" class="tab-panel hidden space-y-6">
+      <div class="glass-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div class="mb-2 inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-200">
+              <i data-lucide="shield" class="h-3.5 w-3.5"></i>
+              פאנל מנהל האתר
+            </div>
+            <h2 class="font-fantasy text-2xl font-bold text-amber-300 sm:text-3xl">ניהול עקרונות הבוט ולמידה משוב שחקנים</h2>
+            <p class="mt-1 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+              כאן תוכל לשנות כל כלל, לקבוע את רמת הנוקשות של הבוט, ולראות בזמן אמת עם אילו סוגי סצנות ומהלכים השחקנים הכי זורמים — כך שהבוט מתאים את עצמו אוטומטית למה שעובד הכי טוב.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="exportPrinciplesBtn" class="arcane-btn flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold">
+              <i data-lucide="download" class="h-3.5 w-3.5"></i>
+              העתק JSON מעודכן
+            </button>
+            <button id="resetAdminDefaultsBtn" class="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs text-slate-300 hover:border-rose-500/40 hover:text-rose-200">
+              איפוס לברירת מחדל
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-12">
+        <!-- Learning Insights Dashboard -->
+        <div class="glass-card space-y-4 rounded-2xl p-5 lg:col-span-5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-fantasy text-xl font-bold text-teal-300">מה השחקנים הכי אהבו (למידה חיה)</h3>
+            <button id="resetLearningBtn" class="text-[11px] text-slate-400 underline hover:text-amber-300">אפס מדדים</button>
+          </div>
+
+          <div id="learningDominantBox" class="rounded-xl border border-teal-500/30 bg-teal-500/10 p-3.5 text-xs text-teal-100">
+            <!-- Populated by JS -->
+          </div>
+
+          <div id="learningBarsContainer" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 border-t border-slate-800 pt-3 text-center">
+            <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3">
+              <span class="block text-[11px] text-emerald-300">דירוגי "זרם לי 👍"</span>
+              <span id="likesCountLabel" class="text-xl font-black text-white">0</span>
+            </div>
+            <div class="rounded-xl border border-rose-500/25 bg-rose-500/10 p-3">
+              <span class="block text-[11px] text-rose-300">דירוגי "פחות 👎"</span>
+              <span id="dislikesCountLabel" class="text-xl font-black text-white">0</span>
+            </div>
+          </div>
+
+          <!-- Strictness Toggles -->
+          <div class="space-y-2.5 border-t border-slate-800 pt-3">
+            <h4 class="text-xs font-bold text-amber-300">מתגי אכיפה של הבוט</h4>
+            <label class="flex cursor-pointer items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs text-slate-200">
+              <span>עונשי פציעה מצטברים (-1 לגלגולים)</span>
+              <input id="toggleInjuries" type="checkbox" class="h-4 w-4 accent-amber-500" />
+            </label>
+            <label class="flex cursor-pointer items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs text-slate-200">
+              <span>מעקב קפדני אחרי חפצים שנפלו</span>
+              <input id="toggleObjectTracking" type="checkbox" class="h-4 w-4 accent-amber-500" />
+            </label>
+            <label class="flex cursor-pointer items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs text-slate-200">
+              <span>התאמה אוטומטית לסגנון המועדף</span>
+              <input id="toggleAutoAdapt" type="checkbox" class="h-4 w-4 accent-teal-400" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Editable Principles Form -->
+        <div class="glass-card space-y-4 rounded-2xl p-5 lg:col-span-7">
+          <div class="flex items-center justify-between">
+            <h3 class="font-fantasy text-xl font-bold text-amber-300">עריכת עקרונות הבוט</h3>
+            <span class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] text-amber-200">נשמר אוטומטית בדפדפן</span>
+          </div>
+
+          <div id="adminRulesFormFields" class="custom-scroll max-h-[560px] space-y-3 overflow-y-auto pl-1">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 border-t border-slate-800 pt-3">
+            <button id="saveAdminRulesBtn" class="gold-btn flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm">
+              <i data-lucide="save" class="h-4 w-4"></i>
+              שמור ועדכן עקרונות בוט
+            </button>
+            <span class="text-[11px] text-slate-400">השינוי חל מיידית על הבוט, המחולל ותצוגת הכללים.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Security & Encryption Vault Monitor -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div class="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-200">
+              <i data-lucide="lock" class="h-3.5 w-3.5"></i>
+              מחלקת הצפנה פעילה: DungeonVaultCrypto
+            </div>
+            <h3 class="font-fantasy text-xl font-bold text-white">אבטחה, הצפנת AES-GCM-256 והתחברות Google</h3>
+            <p class="mt-1 text-xs text-slate-400">כל הנתונים הנכנסים מוצפנים ישירות בדפדפן באמצעות Web Crypto API, והסיסמה עוברת גיבוב PBKDF2-SHA256 עם 100,000 איטרציות ו-Salt אקראי.</p>
+          </div>
+          <span id="vaultStatusBadge" class="rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300">כספת נעולה / טרם הוגדרה סיסמה</span>
+        </div>
+
+        <div class="mt-4 grid gap-4 md:grid-cols-2">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-xs">
+            <div class="mb-2 font-bold text-amber-300">חיבור Google OAuth אמיתי (אופציונלי)</div>
+            <p class="text-slate-400">הדבק Google Client ID מ-Google Cloud Console כדי להפעיל את חלון הכניסה הרשמי של Google באתרך ב-Render.</p>
+            <div class="mt-3 flex gap-2">
+              <input id="googleClientIdInput" type="text" placeholder="xxxxx.apps.googleusercontent.com" class="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none" />
+              <button id="saveGoogleClientIdBtn" class="arcane-btn rounded-lg px-3 py-2 text-xs font-semibold">שמור</button>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-xs">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="font-bold text-emerald-300">תצוגה חיה של הנתונים המוצפנים</span>
+              <button id="testEncryptBtn" class="rounded border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] text-emerald-200 hover:bg-emerald-500/25">בדוק הצפנה</button>
+            </div>
+            <div id="cipherPreviewBox" class="break-all rounded-lg border border-slate-800 bg-slate-900 p-2.5 font-mono text-[10px] text-emerald-300/90">
+              התחבר ובחר סיסמה כדי לראות פלט AES-GCM מוצפן...
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= TAB 4: SAVED ARCHIVE ======================= -->
+    <section id="tab-library" class="tab-panel hidden space-y-5">
+      <div class="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
+        <div>
+          <h2 class="font-fantasy text-2xl font-bold text-amber-300">ארכיון המערכות שלך</h2>
+          <p class="text-xs text-slate-400">כל ההרפתקאות ששמרת זמינות לטעינה מיידית לתוך שליט המבוך.</p>
+        </div>
+        <button id="archiveNewQuestBtn" class="gold-btn flex items-center gap-2 rounded-xl px-4 py-2 text-sm">
+          <i data-lucide="plus" class="h-4 w-4"></i>
+          צור הרפתקה חדשה
+        </button>
+      </div>
+
+      <div id="savedLibraryGrid" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Storytelling Principles Locked Modal -->
+  <div id="rulesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="glass-card max-h-[85vh] w-full max-w-2xl overflow-hidden rounded-2xl border border-amber-400/35">
+      <div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/80 px-5 py-3.5">
+        <div class="flex items-center gap-2">
+          <i data-lucide="lock" class="h-4 w-4 text-amber-400"></i>
+          <h3 class="font-fantasy text-xl font-bold text-amber-300">עקרונות הסיפור הנעולים של הבוט</h3>
+        </div>
+        <button id="closeRulesModalBtn" class="rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:border-amber-400 hover:text-white">סגור</button>
+      </div>
+      <div id="rulesModalBody" class="custom-scroll max-h-[68vh] space-y-4 overflow-y-auto p-5 text-xs leading-relaxed text-slate-200">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth & Encrypted Password Vault Modal -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="glass-card w-full max-w-md overflow-hidden rounded-2xl border border-emerald-400/35 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/85 px-5 py-3.5">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-check" class="h-5 w-5 text-emerald-400"></i>
+          <h3 class="font-fantasy text-xl font-bold text-white">כניסה והגדרת כספת מוצפנת</h3>
+        </div>
+        <button id="closeAuthModalBtn" class="rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:border-amber-400 hover:text-white">סגור</button>
+      </div>
+
+      <div class="space-y-4 p-5 text-sm">
+        <!-- Step 1: Google Sign-In -->
+        <div id="authStep1" class="space-y-3">
+          <p class="text-xs leading-relaxed text-slate-300">
+            שלב 1: התחבר עם חשבון Google שלך. מיד לאחר מכן תידרש לבחור סיסמה אישית שתוצפן ב-PBKDF2 ותצפין את כל הנתונים הנכנסים ב-AES-GCM-256.
+          </p>
+
+          <!-- Real Google Button container (renders when Client ID is saved) -->
+          <div id="googleRealBtnContainer" class="flex justify-center"></div>
+
+          <button id="googleQuickLoginBtn" class="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow transition hover:bg-slate-100">
+            <span class="font-black text-blue-600">G</span>
+            המשך עם חשבון Google
+          </button>
+
+          <div class="relative py-1 text-center text-[11px] text-slate-500">
+            <span class="bg-[#121624] px-2">או התחברות ישירה עם אימייל</span>
+          </div>
+          <input id="authEmailInput" type="email" placeholder="example@gmail.com" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none" />
+          <button id="emailContinueBtn" class="arcane-btn w-full rounded-xl py-2 text-xs font-semibold">המשך לשלב בחירת הסיסמה</button>
+        </div>
+
+        <!-- Step 2: Mandatory Encrypted Password -->
+        <div id="authStep2" class="hidden space-y-3">
+          <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+            מחובר בתור: <strong id="pendingUserEmail" class="text-white"></strong>
+          </div>
+          <p class="text-xs text-slate-300">שלב 2 (חובה): בחר סיסמה חזקה. הסיסמה לא נשמרת לעולם בטקסט גלוי — רק גיבוב PBKDF2-SHA256 מוצפן.</p>
+
+          <div>
+            <label class="mb-1 block text-xs text-slate-300">בחר סיסמה מוצפנת</label>
+            <input id="vaultPasswordInput" type="password" placeholder="לפחות 6 תווים..." class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm text-white focus:border-emerald-400 focus:outline-none" />
+            <div class="mt-1.5 flex items-center gap-2">
+              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
+                <div id="pwStrengthBar" class="h-full w-0 bg-rose-500 transition-all"></div>
+              </div>
+              <span id="pwStrengthLabel" class="text-[10px] text-slate-400">חלשה</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-xs text-slate-300">אימות סיסמה</label>
+            <input id="vaultPasswordConfirm" type="password" placeholder="הזן שוב את הסיסמה..." class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm text-white focus:border-emerald-400 focus:outline-none" />
+          </div>
+
+          <button id="lockVaultBtn" class="gold-btn flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm">
+            <i data-lucide="lock" class="h-4 w-4"></i>
+            הצפן סיסמה ופתח כספת
+          </button>
+          <button id="backToStep1Btn" class="w-full text-center text-xs text-slate-400 hover:text-white">חזור לשינוי חשבון</button>
+        </div>
+
+        <!-- Step 3: Logged In View -->
+        <div id="authStep3" class="hidden space-y-3 text-center">
+          <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-emerald-400/50 bg-emerald-500/15 text-emerald-300">
+            <i data-lucide="shield-check" class="h-7 w-7"></i>
+          </div>
+          <div>
+            <div class="text-base font-bold text-white" id="signedInUserLabel"></div>
+            <div class="text-xs text-emerald-300">כספת AES-GCM-256 פעילה • סיסמה מוצפנת ב-PBKDF2</div>
+          </div>
+          <button id="signOutBtn" class="w-full rounded-xl border border-rose-500/40 bg-rose-500/15 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25">
+            נעל כספת והתנתק
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast rounded-xl border border-amber-400/40 bg-slate-900/95 px-5 py-2.5 text-sm font-medium text-amber-200 shadow-2xl">
+    הפעולה בוצעה בהצלחה
+  </div>
+
+  <script>
+    const vaultCrypto = new DungeonVaultCrypto();
+
+    // ===================== EDITABLE STORYTELLING PRINCIPLES & LEARNING ENGINE =====================
+    const DEFAULT_STORYTELLING_PRINCIPLES = {
+      framework: "storytelling_principles",
+      version: "1.0.0",
+      realism_and_tone: {
+        no_romanticization: "לא לרוממם כאב, שינוי גופני, טראומה או אובדן; להציג מחיר ונטל אמיתיים.",
+        grounded_consequences: "לכל פעולה, פציעה או טעות יש השלכות פיזיות, טקטיות ופסיכולוגיות שנמשכות הלאה.",
+        earned_survival: "דמויות שורדות בזכות התאמה טקטית וניצול שטח — לא בזכות 'כוח פלאי' שנוחת עליהן פתאום."
+      },
+      continuity_and_logic: {
+        no_unexplained_spawns: "אין להציג דמות, חפץ, בעיה או פרט שלא הוסברו או נבנו קודם לכן בהיגיון הפנימי.",
+        object_tracking: "אם חפץ נפל, אבד או הוחלף — הוא לא חוזר ליד או לסצנה הבאה בלי שיוסבר איך הגיע לשם.",
+        single_cause_discipline: "לא להמציא משברים חדשים או איומים רפואיים/דרמטיים זולים שלא נבעו מהכללים שהוגדרו."
+      },
+      anti_repetition: {
+        break_the_template: "לא לחזור על אותה תבנית של חדר, דיאלוג, עימות או תפקיד (למשל רק ביורוקרטיה או שמירה).",
+        vary_chapters: "כל פרק צריך לשנות סביבה, סוג לחץ וטמפו (שטח, חומר/סדנה, שמועה/מידע, עימות).",
+        unified_direction: "למרות השוני בין הפרקים, כולם חייבים לקדם את אותה מטרת־על."
+      },
+      story_circle_5_stages: [
+        { stage: 1, name: "עולם רגיל וקריאה להרפתקה", purpose: "הצגת השגרה, הקונפליקט והאירוע שמוציא את הדמות מאיזון.", sceneType: "שטח ושגרה" },
+        { stage: 2, name: "סירוב לקריאה ומפגש עם המנטור", purpose: "התנגדות לשינוי, חיכוך עם הלא־מוכר, ולמידה ראשונית.", sceneType: "מידע ושמועה" },
+        { stage: 3, name: "חציית הסף, מבחנים והמערה הפנימית", purpose: "יציאה מאזור הנוחות, התמודדות עם חוקים חדשים, וגילוי עמוק של האמת.", sceneType: "חומר/סדנה ואתגר שטח" },
+        { stage: 4, name: "המבחן הגדול, הגמול והדרך חזרה", purpose: "משבר שמאלץ ויתור על הרגל ישן או הסתתרות, והבנה חדשה.", sceneType: "עימות ולחץ ישיר" },
+        { stage: 5, name: "התחייה והחזרה עם השיקוי", purpose: "יישום השינוי בהתמודדות מסכמת שמייצרת שינוי ממשי בעולם.", sceneType: "הכרעה והשפעה על העולם" }
+      ],
+      story_quality_checks: {
+        real_character_change: "האם הדמות באמת השתנתה בפעולה ובהבנה — או רק חזרה על מנגנוני הגנה?",
+        environmental_impact: "האם הבחירות של הדמות שינו את המציאות או את האנשים סביבה?",
+        originality_x_structure: "האם רעיון מקורי יצוק לתוך מבנה ברור שמחזיק קשב ומתח?"
+      },
+      toggles: {
+        injuries: true,
+        objectTracking: true,
+        autoAdapt: true
+      }
+    };
+
+    let STORYTELLING_PRINCIPLES = JSON.parse(JSON.stringify(DEFAULT_STORYTELLING_PRINCIPLES));
+    try {
+      const savedRules = localStorage.getItem('dnd_admin_principles_v1');
+      if (savedRules) {
+        const parsed = JSON.parse(savedRules);
+        STORYTELLING_PRINCIPLES = { ...STORYTELLING_PRINCIPLES, ...parsed, toggles: { ...DEFAULT_STORYTELLING_PRINCIPLES.toggles, ...(parsed.toggles || {}) } };
+      }
+    } catch (e) {}
+
+    const DEFAULT_LEARNING = {
+      counts: { investigation: 2, tactical: 2, caution: 1, dialogue: 1 },
+      likes: 0,
+      dislikes: 0
+    };
+    let learningStats = JSON.parse(JSON.stringify(DEFAULT_LEARNING));
+    try {
+      const savedLearn = localStorage.getItem('dnd_bot_learning_v1');
+      if (savedLearn) learningStats = { ...DEFAULT_LEARNING, ...JSON.parse(savedLearn) };
+    } catch (e) {}
+
+    function persistAdminAndLearning() {
+      try {
+        localStorage.setItem('dnd_admin_principles_v1', JSON.stringify(STORYTELLING_PRINCIPLES));
+        localStorage.setItem('dnd_bot_learning_v1', JSON.stringify(learningStats));
+      } catch (e) {}
+    }
+
+    const STYLE_LABELS = {
+      investigation: { label: 'חקירה, לוגיקה ורמזים', color: 'bg-teal-400', hint: 'מציע מהלכי חקירה, בחינת סביבה ולוגיקה ראשונים.' },
+      tactical: { label: 'קרב טקטי וניצול שטח', color: 'bg-rose-400', hint: 'מדגיש מחסה, ניצול נקודות תורפה ומתקפות מחושבות.' },
+      caution: { label: 'זהירות, הכנה ומשאבים', color: 'bg-amber-400', hint: 'מבליט טיפול בפציעות, ניהול ציוד ושמירת אנרגיה.' },
+      dialogue: { label: 'שיחה, שכנוע ומנטור', color: 'bg-indigo-400', hint: 'מעודד שימוש בדיאלוג, בריתות והבנת מניעים.' }
+    };
+
+    function getDominantStyle() {
+      const entries = Object.entries(learningStats.counts);
+      entries.sort((a, b) => b[1] - a[1]);
+      return entries[0][0];
+    }
+
+    function trackPlayerStyleFromText(text) {
+      const t = text.toLowerCase();
+      if (t.includes('חוקר') || t.includes('סורק') || t.includes('חידה') || t.includes('פגם') || t.includes('מפה') || t.includes('בודק')) {
+        learningStats.counts.investigation += 1;
+      } else if (t.includes('תוקף') || t.includes('מחסה') || t.includes('קרב') || t.includes('תורפה') || t.includes('מסתער')) {
+        learningStats.counts.tactical += 1;
+      } else if (t.includes('שיקוי') || t.includes('ריפוי') || t.includes('ציוד') || t.includes('מסתייג') || t.includes('זהיר') || t.includes('מרים')) {
+        learningStats.counts.caution += 1;
+      } else {
+        learningStats.counts.dialogue += 1;
+      }
+      persistAdminAndLearning();
+      if (document.getElementById('learningBarsContainer')) renderAdminPanel();
+    }
+
+    // ===================== WEB AUDIO SYNTH =====================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(type) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === 'dice') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.22);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.26);
+      } else if (type === 'crit') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523, now);
+        osc.frequency.setValueAtTime(659, now + 0.08);
+        osc.frequency.setValueAtTime(784, now + 0.16);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.start(now);
+        osc.stop(now + 0.46);
+      } else if (type === 'magic') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.25);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      } else if (type === 'hit') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.16);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      }
+    }
+
+    // ===================== PROCEDURAL DATA POOLS =====================
+    const QUEST_DATA = {
+      dark: {
+        label: 'פנטזיה אפלה',
+        titles: ['מבצר אפר השמש', 'צלליות התהום הלוחשת', 'קבר המלכים הנשכחים', 'מגדל הירח השחור'],
+        hooks: [
+          'בלילה שבו הירח האדים, כל הפעמונים בעמק צלצלו מעצמם ואדמות השממה פלטו ערפל רעיל שלוחש שמות.',
+          'נזיר גוסס הגיע לפונדק כשהוא אוחז מפתח עשוי עצם ומלחש שמשהו קדום מתעורר מתחת לכנסייה.',
+          'שיירות מסחר נעלמות בזו אחר זו ליד הביצה השחורה, והשריד היחיד שנותר הוא סמל עין סגורה על העצים.'
+        ],
+        villains: [
+          { name: 'מורדריק אוצר העצמות', role: 'ליץ\' צעיר', motive: 'מבקש להחיות צבא עתיק ולשלוט בציר הזמן של העמק.' },
+          { name: 'ליידי סלנה נדרי-צל', role: 'מכשפת ברית אפלה', motive: 'אוספת נשמות אבירים כדי לפתוח שער למישור הצללים.' },
+          { name: 'גארוק האוכל-שבועות', role: 'אביר מוות נוקם', motive: 'דורש להחריב את המסדר שבגד בו לפני מאתיים שנה.' }
+        ],
+        locations: ['קתדרלה שקועה מתחת לאגם קפוא', 'מכרות אובסידיאן עמוקים ומלאי הד', 'טירת אבן עתיקה שתלויה מעל תהום לבה'],
+        bosses: [
+          { name: 'שומר השער הבוער', ac: 14, hp: 38, attack: 'להב גחלת (1d8+3 נזק אש)' },
+          { name: 'זחל הצללים הענק', ac: 13, hp: 44, attack: 'נשיכת ערפל ארסי (1d10+2)' },
+          { name: 'פסל המלך המקולל', ac: 15, hp: 40, attack: 'מחיצת אבן (2d6+2)' }
+        ],
+        riddles: [
+          'שלושה לפידים כבויים סביב מזבח שבור: רק הדלקתם לפי סדר לידה, חיים ואפר תפתח את הדלת הסודית.',
+          'מראת כסף מראה את העתיד במקום ההווה — רק מי שמניח עליה מטבע זהב מזויף עובר דרכה ללא פגע.'
+        ],
+        treasures: ['חרב שחר האפר (+1, זוהרת מול אל-מתים)', 'גלימת הערפל החרישי (יתרון בהתגנבות)', 'טבעת הלהבה הקטנה (הגנה מנזק אש)']
+      },
+      high: {
+        label: 'פנטזיה גבוהה',
+        titles: ['כתר הסערה השמימי', 'גשר הקריסטל של אסטרא', 'שיר הדרקון הזהוב', 'אי העננים השבור'],
+        hooks: [
+          'סופת ברקים צבעונית נעצרה מעל עיר הבירה, וקול אדיר מהשמיים מצווה להחזיר את אבן הכוכבים לפני השקיעה.',
+          'גריפין פצוע נחת בכיכר השוק עם מגילת קלף מלכותית קשורה לרגלו ובה קריאה לעזרה ממצודה אבודה.',
+          'השער אל יער הפיות נפתח לראשונה מזה דור, והמלכה העתיקה מחפשת גיבורים שיפתרו סכסוך בין הדרקונים.'
+        ],
+        villains: [
+          { name: 'ואלאריס אדון הברק', role: 'ארכי-קוסם שאפתן', motive: 'מנסה לכלוא דרקון כוכבים כדי להזין את מגדלו המעופף.' },
+          { name: 'אוריון לב-פלדה', role: 'גנרל סורר', motive: 'מעוניין להפיל את מועצת הקוסמים ולהקים אימפריה צבאית.' },
+          { name: 'פירוקסיס הכסוף', role: 'דרקון צעיר גאוותן', motive: 'דורש מס של אוצרות עתיקים מכל ממלכות הצפון.' }
+        ],
+        locations: ['עיר שמימית הבנויה על קשתות שיש', 'מקדש קריסטל זוהר בלב מערת מפלים', 'מבוך של מדרגות מרחפות מעל יער עד'],
+        bosses: [
+          { name: 'גולם הבדולח המלכותי', ac: 15, hp: 42, attack: 'קרן אור בוהקת (2d6+2)' },
+          { name: 'זאב רוחות עתיק', ac: 14, hp: 36, attack: 'נשיפת כפור ורוח (1d10+3)' },
+          { name: 'אביר הסערה המעופף', ac: 16, hp: 45, attack: 'רומח ברק (1d12+3)' }
+        ],
+        riddles: [
+          'ארבעה עמודי נגינה של היסודות: יש להכות בהם לפי הסדר שבו כוכב נופל פוגש את האדמה.',
+          'פסל מלאך אוחז מאזניים שבורות — שוויון משקל בין נוצה לזיכרון יפתח את החדר המלכותי.'
+        ],
+        treasures: ['שרביט כוכב הבוקר (משחרר גל אור)', 'מגן קשקשי הדרקון (+1 AC)', 'נעלי הרוח הקלילה (+3 מטר תנועה)']
+      },
+      mystery: {
+        label: 'מסתורין וחקירה',
+        titles: ['סוד שעון החול השבור', 'רצח באחוזת קארסון', 'תיק המסכה הכחולה', 'הספרייה שאסור להיכנס אליה'],
+        hooks: [
+          'במהלך נשף מסכות נוצץ נעלם חוזה שלום גורלי מתוך כספת נעולה שלא נפרצה מבחוץ.',
+          'ספריית העיר פתחה מרתף חסום שבו נמצאו יומנים המתארים אירועים שעדיין לא קרו.',
+          'בלשית ותיקה שולחת לכם מכתב חצי-קרוע ומבקשת להיפגש בגשר האבן בחצות — אבל היא לא מגיעה.'
+        ],
+        villains: [
+          { name: 'קלאוס רושם הצללים', role: 'אספן סודות וזייפן', motive: 'סוחט את אצילי העיר כדי למחוק חובות היסטוריים של משפחתו.' },
+          { name: 'אליאנה דובר-שקט', role: 'שחקנית ומתנקשת', motive: 'מנסה להפיל אשמה על יורש העצר ולעלות לשלטון דרך נישואים.' }
+        ],
+        locations: ['אחוזת אצולה עם מעברים סודיים מאחורי ציורים', 'מרתף ארכיון מלא מנגנוני שעון ענקיים', 'רובע הנמל הערפילי בעיצומו של גשם כבד'],
+        bosses: [
+          { name: 'אמן החרבות בשחור', ac: 15, hp: 34, attack: 'דקירה כפולה (2d6+3)' },
+          { name: 'אוטומטון המשמר החשאי', ac: 16, hp: 38, attack: 'אגרוף בוכנה (1d10+3)' }
+        ],
+        riddles: [
+          'לוח שחמט ענק שבו חיילי היריב זזים לבד: הצבת הפרש השחור על המשבצת האדומה תפתח דלת סודית.',
+          'יומן עם דפים ריקים שניתן לקרוא רק לצד נר ירוק.'
+        ],
+        treasures: ['זכוכית המגדלת של האמת (חושפת אשליות)', 'שעון כיס עוצר רגע (יתרון ביוזמה)', 'פגיון חסר-קול (+1 להתגנבות)']
+      },
+      sea: {
+        label: 'פיראטים וימים',
+        titles: ['מפרץ האלמוגים השחורים', 'ספינת הרפאים של קפטן ואן', 'אי המצפן המשוגע', 'מערבולת הפנינה האדומה'],
+        hooks: [
+          'המצפן היחיד שמצביע אל "האוצר האבוד" נגנב מבאר המלחים, ושלוש אוניות מתחרות מרימות מפרש בבת אחת.',
+          'ספינת סוחר חצויה נסחפה לחוף ללא סימני קרב, רק שירה חלשה שבוקעת מתוך התותחים.',
+          'דייג זקן מציג מפת עור שלועגת לחוקי הגיאוגרפיה ומצביעה על אי שמופיע רק בשפל.'
+        ],
+        villains: [
+          { name: 'קפטן זלמן שן-ברזל', role: 'פיראט מקולל', motive: 'מחפש את הפנינה האחרונה שתשחרר את צוותו משיט נצחי.' },
+          { name: 'נריסה שירת התהום', role: 'קוסמת ים', motive: 'מבקשת להטביע את עיר הנמל כדי להרחיב את ממלכתה.' }
+        ],
+        locations: ['ספינת קרב טרופה בתוך מערת גאות', 'אי געשי מיוער עם שברי מקדש אבן', 'שונית זוהרת שבה הצללים שוחים הפוך'],
+        bosses: [
+          { name: 'תמנון המעמקים הצעיר', ac: 13, hp: 46, attack: 'מכת זרוע כבדה (2d6+3)' },
+          { name: 'רוח הקפטן הבוער', ac: 14, hp: 38, attack: 'חרב מעוקלת מקוללת (1d8+4)' }
+        ],
+        riddles: [
+          'שלושה פעמוני ספינה חלודים — צלצולם לפי כיוון הרוח המזרחית ירים את הגשר מהמים.',
+          'מפת כוכבים על תקרת המערה תואמת לקוד שחרטו על דופן החבית.'
+        ],
+        treasures: ['מצפן הדם (מצביע לדבר שהכי תרצה)', 'חרב שן הכריש (נזק נוסף נגד יצורי מים)', 'קמע הנשימה של מלך הים']
+      },
+      gothic: {
+        label: 'אימה גותית',
+        titles: ['ארוחת הערב בטירת דראק', 'קפלת הצללים הקפואה', 'פעמון החצות של הכפר', 'המסדר של הירח החסר'],
+        hooks: [
+          'תושבי הכפר אינם יוצאים מבתיהם לאחר שקיעת החמה, וכל דלת מסומנת באפר וענף של רוזמרין.',
+          'הוזמנתם לטירה מרוחקת להשתתף בחלוקת ירושה — אך ברגע שהשער נסגר מאחוריכם, השרשראות מתהדקות.',
+          'בובה עתיקה שהתגלתה בעליית הגג לוחשת אזהרה מדויקת לפני כל אירוע רע שמתרחש בכפר.'
+        ],
+        villains: [
+          { name: 'הרוזן ויקטור לב-קרח', role: 'אציל ערפד ותיק', motive: 'אוסף אורחים מבריקים לטירה כדי למצוא יורש ראוי לקללה.' },
+          { name: 'הכומר מלקולם', role: 'קנאי חסר מעצורים', motive: 'בטוח שהדממה הנצחית תגן על הכפר מפני החטא.' }
+        ],
+        locations: ['אולם נשפים גותי עם נברשות שנוטפות שעווה אדומה', 'בית קברות ערפילי שבו המצבות משנות כיתוב', 'מגדל פעמון שבו עטלפים מקיפים מזבח סודי'],
+        bosses: [
+          { name: 'צייד הצללים המפלצתי', ac: 14, hp: 40, attack: 'טפרי לילה (2d6+2)' },
+          { name: 'הכלה של חצות', ac: 15, hp: 36, attack: 'מגע מקפיא (1d10+3)' }
+        ],
+        riddles: [
+          'עוגב עתיק עם תו חסר — השמעת האקורד של תחיית המתים תחשוף את ארון הקבורה האמיתי.',
+          'פמוטים שרק אור יום מרוכז ממראה ידליק אותם.'
+        ],
+        treasures: ['יתד כסף מבורכת (+1 נגד ערפדים)', 'תליון השחר המוזהב', 'ספר הלחשים העטוף בעור אפור']
+      }
+    };
+
+    const MAGIC_ITEMS = [
+      { name: 'להב הלחישות', rarity: 'נדיר', color: 'text-sky-300 border-sky-500/40 bg-sky-500/10', effect: '+1 לגלגולי פגיעה ונזק; פעם ביום ניתן לשאול את החרב אם אויב מסתתר בטווח 10 מטר.' },
+      { name: 'אבן הכוכבים הנופלת', rarity: 'אגדי', color: 'text-amber-300 border-amber-500/40 bg-amber-500/10', effect: 'מעניקה התנגדות לנזק אש וחשמל ומאפשרת פרץ אור בוהק שמסנוור אויבים (DC 14).' },
+      { name: 'שיקוי צעד הצל', rarity: 'לא נפוץ', color: 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10', effect: 'הופך את השותה לשקוף חלקית למשך דקה ומעניק יתרון על כל גלגולי ההתגנבות.' },
+      { name: 'שעון הכסף של גורלו', rarity: 'נדיר', color: 'text-purple-300 border-purple-500/40 bg-purple-500/10', effect: 'מאפשר לגלגל מחדש קוביית d20 אחת שנפלה על 1 טבעי, פעם אחת בכל מנוחה ארוכה.' },
+      { name: 'פגיון הכפור הבוער', rarity: 'נפוץ', color: 'text-slate-200 border-slate-500/40 bg-slate-500/10', effect: 'פולט אור כחלחל עדין ומוסיף +1 נזק קור כאשר מכה באויב פצוע.' }
+    ];
+
+    const NPCS = [
+      { name: 'תום פונדקאי החבית השבורה', role: 'בעל פונדק', trait: 'מדבר בלחישה אבל יודע כל שמועה בכפר.', secret: 'שומר במרתף מפה עתיקה שהוא מפחד לקרוא.' },
+      { name: 'אביגיל קוראת הכוכבים', role: 'אסטרולוגית נודדת', trait: 'עוצרת באמצע משפט כדי לבדוק את כיוון הרוח.', secret: 'חזתה את בואה של החבורה כבר לפני חודש.' },
+      { name: 'ברונו נפח הארגמן', role: 'נפח גמדי', trait: 'צוחק בקול רם ומפיל גחלים על הרצפה.', secret: 'יודע לזהות כלי נשק מקוללים רק מריח המתכת.' },
+      { name: 'מירה השליחה המהירה', role: 'בלדרית גילדת הדרכים', trait: 'מסתובבת תמיד עם יונה מאולפת על הכתף.', secret: 'נושאת מכתב אטום מהמלך שאסור שייפתח.' }
+    ];
+
+    // ===================== STATE =====================
+    const DEFAULT_SAVED = [
+      {
+        id: 'seed-1',
+        title: 'מבצר אפר השמש',
+        genreLabel: 'פנטזיה אפלה',
+        tierText: 'דרגות 4–7',
+        lengthText: 'מפגש חד-פעמי',
+        hook: 'נזיר גוסס הגיע לפונדק כשהוא אוחז מפתח עשוי עצם ומלחש שמשהו קדום מתעורר מתחת לכנסייה.',
+        villain: { name: 'מורדריק אוצר העצמות', role: 'ליץ\' צעיר', motive: 'מבקש להחיות צבא עתיק ולשלוט בציר הזמן של העמק.' },
+        location: 'קתדרלה שקועה מתחת לאגם קפוא',
+        boss: { name: 'שומר השער הבוער', ac: 14, hp: 38, attack: 'להב גחלת (1d8+3 נזק אש)' },
+        riddle: 'שלושה לפידים כבויים סביב מזבח שבור: הדלקתם לפי סדר לידה, חיים ואפר תפתח את הדלת הסודית.',
+        treasure: 'חרב שחר האפר (+1, זוהרת מול אל-מתים)',
+        stages: [
+          'הכניסה המערפלית: גשר האבן החלקלק ושני שומרי צללים מרחוק.',
+          'אולם המזבח: פיענוח החידה ואיסוף הרמזים של הכהנים.',
+          'הליבה הבוערת: קרב סופי מול שומר השער הבוער ושחרור האוצר.'
+        ]
+      },
+      {
+        id: 'seed-2',
+        title: 'שיר הדרקון הזהוב',
+        genreLabel: 'פנטזיה גבוהה',
+        tierText: 'דרגות 1–3',
+        lengthText: 'מיני-קמפיין',
+        hook: 'סופת ברקים צבעונית נעצרה מעל עיר הבירה, וקול אדיר מהשמיים מצווה להחזיר את אבן הכוכבים.',
+        villain: { name: 'ואלאריס אדון הברק', role: 'ארכי-קוסם שאפתן', motive: 'מנסה לכלוא דרקון כוכבים כדי להזין את מגדלו המעופף.' },
+        location: 'מקדש קריסטל זוהר בלב מערת מפלים',
+        boss: { name: 'גולם הבדולח המלכותי', ac: 15, hp: 42, attack: 'קרן אור בוהקת (2d6+2)' },
+        riddle: 'ארבעה עמודי נגינה של היסודות — הכה בהם לפי הסדר שבו כוכב נופל פוגש את האדמה.',
+        treasure: 'שרביט כוכב הבוקר (משחרר גל אור)',
+        stages: [
+          'יער המפלים: פגישה עם גריפין פצוע שמוביל לכניסה הנסתרת.',
+          'מערת הגבישים: אתגר היסודות ופריצת השער הקסום.',
+          'היכל הקריסטל: עימות מול גולם הבדולח וחילוץ אבן הכוכבים.'
+        ]
+      }
+    ];
+
+    let savedQuests = [];
+    try {
+      const raw = localStorage.getItem('dnd_scroll_saved_v1');
+      savedQuests = raw ? JSON.parse(raw) : DEFAULT_SAVED.slice();
+    } catch (e) {
+      savedQuests = DEFAULT_SAVED.slice();
+    }
+
+    let currentQuest = savedQuests[0] || DEFAULT_SAVED[0];
+    let rollModifier = 0;
+    let rollMode = 'normal';
+    let rollHistory = [];
+
+    // AI Bot Game State (strictly bound to STORYTELLING_PRINCIPLES)
+    const botState = {
+      stage: 1,
+      hp: 32,
+      maxHp: 32,
+      ac: 15,
+      gold: 45,
+      xp: 0,
+      level: 1,
+      inventory: ['שיקוי ריפוי (x2)', 'לפיד שעווה', 'חבל קנבוס', 'מפה קרועה'],
+      droppedItems: [],
+      conditions: [], // [{ name, penalty }]
+      usedSceneTypes: [],
+      potions: 2,
+      enemy: null,
+      messages: [],
+      realChoiceMade: false
+    };
+
+    // ===================== HELPERS =====================
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+    function showToast(text) {
+      const t = document.getElementById('toast');
+      t.textContent = text;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function persistSaved() {
+      try {
+        localStorage.setItem('dnd_scroll_saved_v1', JSON.stringify(savedQuests));
+      } catch (e) { /* ignore storage errors */ }
+      document.getElementById('savedCountBadge').textContent = savedQuests.length;
+    }
+
+    function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('ההרפתקה הועתקה ללוח!')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('ההרפתקה הועתקה ללוח!');
+      } catch (e) {
+        showToast('לא ניתן היה להעתיק אוטומטית');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ===================== TABS =====================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === tabId);
+      });
+
+      document.getElementById('mobileNav').classList.add('hidden');
+      if (tabId === 'library') renderLibrary();
+      if (tabId === 'admin') renderAdminPanel();
+    }
+
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('brandBtn').addEventListener('click', () => switchTab('generator'));
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+      document.getElementById('mobileNav').classList.toggle('hidden');
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      const icon = document.getElementById('soundIcon');
+      icon.setAttribute('data-lucide', soundEnabled ? 'volume-2' : 'volume-x');
+      lucide.createIcons();
+      showToast(soundEnabled ? 'הצלילים הופעלו' : 'הצלילים הושתקו');
+    });
+
+    // ===================== ADVENTURE GENERATOR =====================
+    function generateQuest(randomizeOptions = false) {
+      playTone('magic');
+      const genreEl = document.getElementById('genreSelect');
+      const tierEl = document.getElementById('tierSelect');
+      const lenEl = document.getElementById('lengthSelect');
+      const customText = document.getElementById('customPromptInput').value.trim();
+
+      if (randomizeOptions) {
+        const genres = ['dark', 'high', 'mystery', 'sea', 'gothic'];
+        genreEl.value = pick(genres);
+        tierEl.value = String(randInt(1, 4));
+      }
+
+      const pool = QUEST_DATA[genreEl.value] || QUEST_DATA.dark;
+      const tierMap = { '1': 'דרגות 1–3', '2': 'דרגות 4–7', '3': 'דרגות 8–12', '4': 'דרגות 13+' };
+      const lenMap = { oneshot: 'מפגש חד-פעמי', mini: 'מיני-קמפיין', epic: 'קמפיין אפי' };
+      const tierNum = parseInt(tierEl.value, 10) || 2;
+
+      const baseBoss = pick(pool.bosses);
+      const scaledBoss = {
+        name: baseBoss.name,
+        ac: baseBoss.ac + (tierNum - 1),
+        hp: baseBoss.hp + (tierNum - 1) * 18,
+        attack: baseBoss.attack
+      };
+
+      const villain = pick(pool.villains);
+      const location = pick(pool.locations);
+      const hookBase = pick(pool.hooks);
+      const hook = customText
+        ? `${hookBase} מוקד העלילה שלך: ${customText}.`
+        : hookBase;
+
+      currentQuest = {
+        id: 'q-' + Date.now(),
+        title: customText ? `כרוניקת ${customText.slice(0, 26)}` : pick(pool.titles),
+        genreLabel: pool.label,
+        tierText: tierMap[tierEl.value] || 'דרגות 4–7',
+        lengthText: lenMap[lenEl.value] || 'מפגש חד-פעמי',
+        hook,
+        villain,
+        location,
+        boss: scaledBoss,
+        riddle: pick(pool.riddles),
+        treasure: pick(pool.treasures),
+        stages: [
+          `1. עולם רגיל וקריאה (שטח): סימני האזהרה הראשונים ב${location} שמפרים את השגרה.`,
+          `2. סירוב ומפגש עם מנטור (מידע ושמועה): ספקנות מול המחיר הכבד, ורמז ראשוני על ${villain.name}.`,
+          `3. חציית הסף והמערה הפנימית (חומר/סדנה): התמודדות עם חוקי המקום והחידה של ${pool.label}.`,
+          `4. המבחן הגדול (עימות טקטי): ויתור על הרגל ישן בקרב קשה מול ${scaledBoss.name} (HP ${scaledBoss.hp}).`,
+          `5. התחייה והחזרה (הכרעה): יישום השינוי מול ${villain.name} והשלכות ממשיות על הסביבה.`
+        ]
+      };
+
+      renderQuestCard(currentQuest);
+      showToast('נוצרה הרפתקה חדשה!');
+    }
+
+    function renderQuestCard(q) {
+      const container = document.getElementById('questResultCard');
+      container.innerHTML = `
+        <div class="border-b border-amber-500/20 bg-gradient-to-l from-amber-500/12 via-slate-900/50 to-transparent p-5 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div class="mb-2 flex flex-wrap gap-2 text-xs">
+                <span class="rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 font-medium text-amber-200">${q.genreLabel}</span>
+                <span class="rounded-full border border-teal-400/35 bg-teal-500/15 px-2.5 py-0.5 font-medium text-teal-200">${q.tierText}</span>
+                <span class="rounded-full border border-slate-600 bg-slate-800/80 px-2.5 py-0.5 text-slate-300">${q.lengthText}</span>
+              </div>
+              <h3 class="font-fantasy text-3xl font-black text-white">${q.title}</h3>
+            </div>
+            <button id="playGeneratedQuestBtn" class="gold-btn flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm">
+              <i data-lucide="play" class="h-4 w-4"></i>
+              שחק בהרפתקה עם הבוט!
+            </button>
+          </div>
+          <p class="mt-3 text-sm leading-relaxed text-slate-200 sm:text-base">${q.hook}</p>
+        </div>
+
+        <div class="grid gap-4 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <div class="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-rose-300">
+              <i data-lucide="skull" class="h-4 w-4"></i>
+              הנבל הראשי
+            </div>
+            <div class="text-base font-bold text-white">${q.villain.name}</div>
+            <div class="text-xs text-amber-300">${q.villain.role}</div>
+            <p class="mt-2 text-xs leading-relaxed text-slate-300">${q.villain.motive}</p>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <div class="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-teal-300">
+              <i data-lucide="map-pin" class="h-4 w-4"></i>
+              זירת ההרפתקה
+            </div>
+            <div class="text-sm font-bold text-white">${q.location}</div>
+            <p class="mt-2 text-xs leading-relaxed text-slate-300"><strong>חידה/אתגר:</strong> ${q.riddle}</p>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4 sm:col-span-2 lg:col-span-1">
+            <div class="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+              <i data-lucide="swords" class="h-4 w-4"></i>
+              בוס ואוצר סופי
+            </div>
+            <div class="text-sm font-bold text-white">${q.boss.name}</div>
+            <div class="mt-1 flex gap-2 text-[11px] text-slate-300">
+              <span class="rounded bg-slate-800 px-1.5 py-0.5">AC ${q.boss.ac}</span>
+              <span class="rounded bg-slate-800 px-1.5 py-0.5">HP ${q.boss.hp}</span>
+            </div>
+            <p class="mt-1.5 text-xs text-slate-400">התקפה: ${q.boss.attack}</p>
+            <p class="mt-2 text-xs text-emerald-300"><strong>אוצר:</strong> ${q.treasure}</p>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-800/80 bg-slate-950/40 px-5 py-4 sm:px-6">
+          <h4 class="mb-2.5 text-xs font-bold text-amber-300">מבנה ההרפתקה לפי מעגל הסיפור (5 שלבים נעולים)</h4>
+          <div class="grid gap-2.5 md:grid-cols-2 lg:grid-cols-5">
+            ${q.stages.map((st, idx) => `
+              <div class="flex gap-2.5 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-xs text-slate-200">
+                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500/20 font-bold text-amber-300">${idx + 1}</span>
+                <span>${st}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      lucide.createIcons();
+      document.getElementById('playGeneratedQuestBtn').addEventListener('click', () => {
+        startBotWithQuest(q);
+        switchTab('bot');
+      });
+    }
+
+    document.getElementById('generateQuestBtn').addEventListener('click', () => generateQuest(false));
+    document.getElementById('heroRandomQuestBtn').addEventListener('click', () => {
+      generateQuest(true);
+      document.getElementById('questResultCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    document.getElementById('heroStartBotBtn').addEventListener('click', () => {
+      switchTab('bot');
+      if (botState.messages.length === 0) startBotWithQuest(currentQuest);
+    });
+
+    document.getElementById('saveQuestBtn').addEventListener('click', () => {
+      if (!currentQuest) return;
+      const exists = savedQuests.some((q) => q.id === currentQuest.id);
+      if (!exists) {
+        savedQuests.unshift(currentQuest);
+        persistSaved();
+        showToast('ההרפתקה נשמרה בארכיון!');
+      } else {
+        showToast('ההרפתקה כבר נמצאת בארכיון');
+      }
+    });
+
+    document.getElementById('copyQuestBtn').addEventListener('click', () => {
+      if (!currentQuest) return;
+      const txt = [
+        `שם ההרפתקה: ${currentQuest.title} (${currentQuest.genreLabel} | ${currentQuest.tierText})`,
+        `קרס עלילתי: ${currentQuest.hook}`,
+        `הנבל הראשי: ${currentQuest.villain.name} - ${currentQuest.villain.role}. ${currentQuest.villain.motive}`,
+        `מיקום: ${currentQuest.location}`,
+        `בוס: ${currentQuest.boss.name} (AC ${currentQuest.boss.ac}, HP ${currentQuest.boss.hp}) - ${currentQuest.boss.attack}`,
+        `חידה: ${currentQuest.riddle}`,
+        `אוצר: ${currentQuest.treasure}`
+      ].join('\n');
+      copyTextSafe(txt);
+    });
+
+    // ===================== AI DUNGEON MASTER BOT =====================
+    function updateHeroSheetUI() {
+      document.getElementById('heroLevel').textContent = botState.level;
+      document.getElementById('heroHp').textContent = botState.hp;
+      document.getElementById('heroMaxHp').textContent = botState.maxHp;
+      document.getElementById('heroHpBar').style.width = `${Math.max(0, (botState.hp / botState.maxHp) * 100)}%`;
+      document.getElementById('heroAc').textContent = botState.ac;
+      document.getElementById('heroGold').textContent = botState.gold;
+      document.getElementById('heroXp').textContent = botState.xp;
+      const stObj = STORYTELLING_PRINCIPLES.story_circle_5_stages[Math.min(4, Math.max(0, botState.stage - 1))];
+      document.getElementById('stageLabel').textContent = `שלב ${botState.stage} מתוך 5`;
+      const stNameEl = document.getElementById('stageNameLabel');
+      if (stNameEl) stNameEl.textContent = stObj.name;
+      document.getElementById('stageProgressBar').style.width = `${Math.min(100, (botState.stage / 5) * 100)}%`;
+
+      const condEl = document.getElementById('conditionsList');
+      if (condEl) {
+        condEl.innerHTML = botState.conditions.length
+          ? botState.conditions.map((c) => `<span class="rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 text-[10px] text-rose-200">${c.name} (${c.penalty})</span>`).join('')
+          : '<span class="text-slate-400">אין פציעות פעילות</span>';
+      }
+
+      const dropEl = document.getElementById('droppedItemsList');
+      if (dropEl) {
+        dropEl.innerHTML = botState.droppedItems.length
+          ? botState.droppedItems.map((d) => `<span class="rounded border border-indigo-500/35 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] text-indigo-200">${d}</span>`).join('')
+          : '<span class="text-slate-400">כל החפצים ברשותך</span>';
+      }
+
+      const varEl = document.getElementById('sceneVarietyLabel');
+      if (varEl) {
+        varEl.textContent = botState.usedSceneTypes.length ? botState.usedSceneTypes.join(' ← ') : stObj.sceneType;
+      }
+
+      const inv = document.getElementById('inventoryList');
+      inv.innerHTML = botState.inventory.map((item) => `
+        <span class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-200">${item}</span>
+      `).join('');
+
+      const enemyBanner = document.getElementById('enemyBanner');
+      if (botState.enemy && botState.enemy.hp > 0) {
+        enemyBanner.classList.remove('hidden');
+        document.getElementById('enemyNameLabel').textContent = botState.enemy.name;
+        document.getElementById('enemyAcLabel').textContent = botState.enemy.ac;
+        document.getElementById('enemyHpLabel').textContent = botState.enemy.hp;
+        document.getElementById('enemyMaxHpLabel').textContent = botState.enemy.maxHp;
+        document.getElementById('enemyHpBar').style.width = `${Math.max(0, (botState.enemy.hp / botState.enemy.maxHp) * 100)}%`;
+      } else {
+        enemyBanner.classList.add('hidden');
+      }
+    }
+
+    function appendChatMessage(sender, htmlText, rollMeta = null) {
+      botState.messages.push({ sender, htmlText, rollMeta });
+      const box = document.getElementById('chatMessages');
+      const wrap = document.createElement('div');
+      wrap.className = `fade-up flex ${sender === 'user' ? 'justify-start' : 'justify-end'}`;
+
+      if (sender === 'user') {
+        wrap.innerHTML = `
+          <div class="max-w-[85%] rounded-2xl rounded-tr-sm border border-amber-500/35 bg-amber-500/15 px-4 py-2.5 text-sm text-amber-50">
+            <div class="mb-0.5 text-[10px] font-bold text-amber-300">${document.getElementById('heroNameInput').value || 'הגיבור'}</div>
+            ${htmlText}
+          </div>
+        `;
+      } else {
+        const rollHtml = rollMeta
+          ? `<div class="mt-2 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold ${rollMeta.good ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' : 'border-rose-500/40 bg-rose-500/15 text-rose-300'}">
+              🎲 ${rollMeta.label}
+             </div>`
+          : '';
+        wrap.innerHTML = `
+          <div class="max-w-[90%] rounded-2xl rounded-tl-sm border border-slate-700/80 bg-slate-900/90 px-4 py-3 text-sm leading-relaxed text-slate-100 shadow-md">
+            <div class="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-teal-300">
+              <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
+              שליט המבוך
+            </div>
+            ${htmlText}
+            ${rollHtml}
+            <div class="mt-2.5 flex items-center gap-2 border-t border-slate-800 pt-1.5 text-[10px]">
+              <span class="text-slate-500">זרם לך?</span>
+              <button type="button" class="dm-vote-up rounded border border-slate-700 px-1.5 py-0.5 text-slate-300 hover:border-emerald-400 hover:text-emerald-300">👍 אהבתי</button>
+              <button type="button" class="dm-vote-down rounded border border-slate-700 px-1.5 py-0.5 text-slate-300 hover:border-rose-400 hover:text-rose-300">👎 פחות</button>
+            </div>
+          </div>
+        `;
+      }
+
+      box.appendChild(wrap);
+      const upBtn = wrap.querySelector('.dm-vote-up');
+      const downBtn = wrap.querySelector('.dm-vote-down');
+      if (upBtn && downBtn) {
+        upBtn.addEventListener('click', () => {
+          learningStats.likes += 1;
+          const dom = getDominantStyle();
+          learningStats.counts[dom] += 1;
+          persistAdminAndLearning();
+          upBtn.classList.add('border-emerald-400', 'bg-emerald-500/20', 'text-emerald-200');
+          upBtn.disabled = true;
+          downBtn.disabled = true;
+          showToast('תודה! הבוט למד שהכיוון הזה זרם לך 👍');
+        });
+        downBtn.addEventListener('click', () => {
+          learningStats.dislikes += 1;
+          persistAdminAndLearning();
+          downBtn.classList.add('border-rose-400', 'bg-rose-500/20', 'text-rose-200');
+          upBtn.disabled = true;
+          downBtn.disabled = true;
+          showToast('נרשם — הבוט יגוון כיוונים בסצנות הבאות');
+        });
+      }
+      lucide.createIcons();
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function setQuickActions(actions) {
+      const bar = document.getElementById('quickActionsBar');
+      let finalActions = actions.slice();
+      if (STORYTELLING_PRINCIPLES.toggles?.autoAdapt) {
+        const dom = getDominantStyle();
+        const extra = {
+          investigation: '🔍 אני בודק רמזים נוספים באזור',
+          tactical: '⚔️ אני מנצל את תנאי השטח לטובתי',
+          caution: '🛡️ אני עוצר לארגן את הציוד והנשימה',
+          dialogue: '💬 אני מנסה לקרוא את הכוונות ולדבר'
+        }[dom];
+        if (extra && !finalActions.some((a) => a.includes(extra.slice(2, 10)))) {
+          finalActions.unshift(extra);
+        }
+      }
+      bar.innerHTML = finalActions.map((act) => `
+        <button type="button" class="quick-act-btn rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 transition hover:border-amber-400/60 hover:text-amber-300">
+          ${act}
+        </button>
+      `).join('');
+      bar.querySelectorAll('.quick-act-btn').forEach((b) => {
+        b.addEventListener('click', () => handlePlayerAction(b.textContent.trim()));
+      });
+    }
+
+    function startBotWithQuest(q) {
+      currentQuest = q;
+      botState.stage = 1;
+      botState.hp = 32;
+      botState.maxHp = 32;
+      botState.gold = 45;
+      botState.xp = 0;
+      botState.level = 1;
+      botState.potions = 2;
+      botState.inventory = ['שיקוי ריפוי (x2)', 'לפיד שעווה', 'חבל קנבוס', 'מפה קרועה'];
+      botState.droppedItems = [];
+      botState.conditions = [];
+      botState.usedSceneTypes = ['שטח ושגרה'];
+      botState.enemy = null;
+      botState.messages = [];
+      botState.realChoiceMade = false;
+
+      document.getElementById('chatMessages').innerHTML = '';
+      document.getElementById('activeBotQuestTitle').textContent = `סשן פעיל: ${q.title} • עקרונות הסיפור נעולים`;
+      updateHeroSheetUI();
+
+      appendChatMessage(
+        'dm',
+        `<strong>שלב 1 — עולם רגיל וקריאה להרפתקה</strong> (סוג סצנה: שטח ושגרה)<br><br>ברוכים הבאים אל <strong>${q.title}</strong>.<br>${q.hook}<br><br>השגרה בעמק נסדקה. את עומס הדרך כבר מרגישים בכתפיים, וברשותך ציוד מוגבל שכל פריט בו נרשם במדויק: לפיד שעווה, חבל קנבוס, מפה קרועה ושני שיקויי ריפוי.<br>מה תעשה כדי להבין מה בדיוק התרחש ב<strong>${q.location}</strong>?`
+      );
+
+      setQuickActions([
+        'אני חוקר את השטח ושואל תושבים מקומיים',
+        'אני מסתייג מהיציאה ובודק את הציוד והמחיר',
+        'אני נעזר במפה הקרועה כדי לסמן נתיב בטוח'
+      ]);
+    }
+
+    function handlePlayerAction(rawText) {
+      const text = rawText.trim();
+      if (!text) return;
+
+      const heroClass = document.getElementById('heroClassSelect').value;
+      appendChatMessage('user', text);
+      if (vaultCrypto.isUnlocked()) {
+        vaultCrypto.encryptData({ sender: 'user', text, ts: Date.now() }).then((enc) => {
+          try {
+            const logs = JSON.parse(localStorage.getItem('dnd_encrypted_inbox_v1') || '[]');
+            logs.push(enc);
+            localStorage.setItem('dnd_encrypted_inbox_v1', JSON.stringify(logs.slice(-25)));
+          } catch (e) {}
+          const box = document.getElementById('cipherPreviewBox');
+          if (box) box.textContent = JSON.stringify(enc);
+        }).catch(() => {});
+      }
+      document.getElementById('chatInput').value = '';
+
+      const lower = text.toLowerCase();
+      const d20 = randInt(1, 20);
+      trackPlayerStyleFromText(text);
+      const injuryPenalty = STORYTELLING_PRINCIPLES.toggles?.injuries ? botState.conditions.reduce((sum, c) => sum + c.penalty, 0) : 0;
+      const bonus = 3 + injuryPenalty;
+      const total = d20 + bonus;
+      const penaltyNote = injuryPenalty < 0 ? ` (כולל ${injuryPenalty} עקב פציעה מצטברת)` : '';
+
+      // Object tracking: if player asks to pick up a dropped item
+      if ((lower.includes('מרים') || lower.includes('אוסף') || lower.includes('מחזיר')) && botState.droppedItems.length > 0) {
+        const recovered = botState.droppedItems.pop();
+        botState.inventory.push(recovered);
+        updateHeroSheetUI();
+        appendChatMessage('dm', `חזרת במודע אל המקום שבו הוא נפל ואספת את <strong>${recovered}</strong> בחזרה אל הציוד שלך. מעקב חפצים עודכן.`, { label: `שחזור חפץ: ${recovered}`, good: true });
+        return;
+      }
+
+      // Potion action
+      if (lower.includes('שיקוי') || lower.includes('ריפוי') || lower.includes('רפא') || lower.includes('נח')) {
+        if (botState.potions > 0) {
+          const heal = randInt(6, 12);
+          botState.potions -= 1;
+          botState.hp = Math.min(botState.maxHp, botState.hp + heal);
+          botState.inventory = botState.inventory.map((i) =>
+            i.startsWith('שיקוי ריפוי') ? `שיקוי ריפוי (x${botState.potions})` : i
+          );
+          if (botState.potions === 0) {
+            botState.inventory = botState.inventory.filter((i) => !i.startsWith('שיקוי ריפוי'));
+          }
+          playTone('magic');
+          updateHeroSheetUI();
+          appendChatMessage('dm', `שתית לגימה מרה-מתוקה משיקוי הריפוי. חום נעים מתפשט בגופך ואתה מחזיר <strong>${heal} נקודות פגיעה</strong>!`, { label: `ריפוי +${heal} HP`, good: true });
+          return;
+        }
+      }
+
+      // Active Combat Loop
+      if (botState.enemy && botState.enemy.hp > 0) {
+        const isMagic = lower.includes('קסם') || lower.includes('כדור') || lower.includes('לחש') || heroClass === 'קוסם';
+        playTone(isMagic ? 'magic' : 'hit');
+
+        if (d20 === 20 || total >= botState.enemy.ac) {
+          const dmg = randInt(6, 12) + (d20 === 20 ? 8 : 2);
+          botState.enemy.hp = Math.max(0, botState.enemy.hp - dmg);
+          if (d20 === 20) playTone('crit');
+
+          if (botState.enemy.hp === 0) {
+            const rewardGold = randInt(35, 80);
+            botState.gold += rewardGold;
+            botState.xp += 120;
+            if (botState.xp >= 150) {
+              botState.level += 1;
+              botState.maxHp += 6;
+              botState.hp = botState.maxHp;
+            }
+            const defeatedName = botState.enemy.name;
+            botState.enemy = null;
+
+            if (botState.stage >= 3) {
+              botState.inventory.push(currentQuest.treasure);
+              updateHeroSheetUI();
+              appendChatMessage(
+                'dm',
+                `ניצחון אפי! המכה הסופית שלך הפילה את <strong>${defeatedName}</strong> לרצפה. מאחוריו מתגלה תיבת עתיקות ובתוכה <strong>${currentQuest.treasure}</strong> ו-${rewardGold} מטבעות זהב!<br><br>השלמת בהצלחה את ההרפתקה <strong>${currentQuest.title}</strong>! תוכל ליצור מערכה חדשה או להמשיך לחקור.`,
+                { label: `פגיעה מכרעת (${dmg} נזק) — הניצחון שלך!`, good: true }
+              );
+              setQuickActions(['אני בודק את החדר לאוצרות נסתרים', 'צור לי הרפתקה חדשה לגמרי']);
+              return;
+            } else {
+              botState.stage = 3;
+              updateHeroSheetUI();
+              appendChatMessage(
+                'dm',
+                `במכה מרהיבה הבסת את <strong>${defeatedName}</strong> ואספת ${rewardGold} מטבעות זהב! השער הפנימי אל לב המקדש נפתח באנחת אבן כבדה. הבוס הגדול <strong>${currentQuest.boss.name}</strong> ממתין באפלה!`,
+                { label: `d20=${d20} (סה"כ ${total}) | נזק ${dmg}`, good: true }
+              );
+              setQuickActions(['אני נכנס בשקט לאולם הבוס', 'אני מתכונן ומסתער על הבוס', 'אני מנסה לשוחח עם האויב']);
+              return;
+            }
+          } else {
+            const enemyDmg = randInt(3, 8);
+            botState.hp = Math.max(1, botState.hp - enemyDmg);
+            updateHeroSheetUI();
+            appendChatMessage(
+              'dm',
+              `המתקפה שלך פגעה ב<strong>${botState.enemy.name}</strong> וגרמה ל-<strong>${dmg} נזק</strong>! בתגובה האויב שולף מתקפת נגד (${botState.enemy.attack}) ומוריד לך <strong>${enemyDmg} HP</strong>.`,
+              { label: `גלגול פגיעה: ${d20}+${bonus}=${total} (AC ${botState.enemy.ac})`, good: true }
+            );
+            setQuickActions(['אני ממשיך לתקוף בכל הכוח', 'אני מטיל לחש הגנתי / תמרון', 'אני שותה שיקוי ריפוי']);
+            return;
+          }
+        } else {
+          const enemyDmg = randInt(4, 9);
+          botState.hp = Math.max(1, botState.hp - enemyDmg);
+          updateHeroSheetUI();
+          appendChatMessage(
+            'dm',
+            `<strong>${botState.enemy.name}</strong> חמק מהמהלך שלך ברגע האחרון! הוא מסתער קדימה ופוגע בך תמורת <strong>${enemyDmg} HP</strong>.`,
+            { label: `החטאה: ${d20}+${bonus}=${total} מול AC ${botState.enemy.ac}`, good: false }
+          );
+          setQuickActions(['אני מנסה לתקוף שוב', 'אני מנסה להתגונן ולחפש פרצה', 'אני שותה שיקוי ריפוי']);
+          return;
+        }
+      }
+
+      // Narrative / Exploration progression
+      if (lower.includes('הרפתקה חדשה')) {
+        switchTab('generator');
+        generateQuest(true);
+        return;
+      }
+
+      if (botState.stage === 1) {
+        botState.stage = 2;
+        botState.usedSceneTypes.push('מידע ושמועה');
+        if (total < 11 && STORYTELLING_PRINCIPLES.toggles?.injuries) {
+          botState.conditions.push({ name: 'נקע בכתף מהחיכוך', penalty: -1 });
+          if (STORYTELLING_PRINCIPLES.toggles?.objectTracking && botState.inventory.includes('לפיד שעווה')) {
+            botState.inventory = botState.inventory.filter((i) => i !== 'לפיד שעווה');
+            botState.droppedItems.push('לפיד שעווה (נפל בכניסה)');
+          }
+        }
+        updateHeroSheetUI();
+        appendChatMessage(
+          'dm',
+          `<strong>שלב 2 — סירוב לקריאה ומפגש עם המנטור</strong> (סוג סצנה: מידע ושמועה)<br><br>` +
+          (total >= 11
+            ? `שמרת על איפוק וניצלת את השטח כדי לשמוע גרסה מאומתת מדמות מנוסה שהכירה את <strong>${currentQuest.villain.name}</strong> לפני האסון. היא מזהירה: אין כאן ניסים — רק משמעת טקטית וויתור על אגו.`
+            : `החיפזון גבה מחיר אמיתי: נפלת על אבן רטובה, ספגת <strong>נקע בכתף (-1 לגלגולים)</strong> ו<strong>לפיד השעווה</strong> נשמט ונשאר מאחור בכניסה. מנטור זקן חובש אותך בשקט ומסביר שלא תוכל להצליח לבד בלי תוכנית.`),
+          { label: `בדיקת שטח/שיקול דעת: ${d20}+${bonus}=${total}${penaltyNote}`, good: total >= 11 }
+        );
+        setQuickActions([
+          'אני מאמץ את העצה ומתכנן מעבר דרך הסדנה',
+          botState.droppedItems.length ? 'אני מרים את לפיד השעווה שנפל' : 'אני בודק מקורות אור חלופיים ומחירם',
+          'אני מתשאל את המנטור על המניע של הנבל'
+        ]);
+      } else if (botState.stage === 2) {
+        botState.stage = 3;
+        botState.usedSceneTypes.push('חומר/סדנה ואתגר שטח');
+        updateHeroSheetUI();
+        appendChatMessage(
+          'dm',
+          `<strong>שלב 3 — חציית הסף והמערה הפנימית</strong> (סוג סצנה: חומר/סדנה)<br><br>עברת את נקודת האל-חזור. הסביבה משתנה לסדנת מנגנונים ואבן עמוקה ב<strong>${currentQuest.location}</strong>. כאן אין "אויב מפתיע" משום מקום — רק התוצאה הישירה של המלכודת שהנבל <strong>${currentQuest.villain.name}</strong> בנה: <em>"${currentQuest.riddle}"</em><br>כל טעות כאן תעלה במשאבים פיזיים.`,
+          { label: `בדיקת הכנה ולוגיקה: ${d20}+${bonus}=${total}${penaltyNote}`, good: total >= 12 }
+        );
+        setQuickActions([
+          'אני פותר את החידה תוך ניצול הציוד שברשותי',
+          'אני משנה גישה ומחפש פגם מכני במבנה',
+          'אני לומד את דפוסי הפעולה של האזור לפני העימות'
+        ]);
+      } else if (botState.stage === 3) {
+        botState.stage = 4;
+        botState.usedSceneTypes.push('עימות ולחץ ישיר');
+        botState.enemy = {
+          name: currentQuest.boss.name,
+          ac: currentQuest.boss.ac,
+          hp: Math.min(34, currentQuest.boss.hp),
+          maxHp: Math.min(34, currentQuest.boss.hp),
+          attack: currentQuest.boss.attack
+        };
+        playTone('hit');
+        updateHeroSheetUI();
+        appendChatMessage(
+          'dm',
+          `<strong>שלב 4 — המבחן הגדול</strong> (סוג סצנה: עימות טקטי)<br><br>המנגנון שפתרת חשף את הגישה הישירה אל <strong>${botState.enemy.name}</strong> — שומרו המוכר של ${currentQuest.villain.name}. אין כאן כוח פלאי שיציל אותך: השרידה שלך תלויה בשימוש חכם בשטח, בטיפול בפציעות ובהתאמה טקטית!`,
+          { label: `בדיקת יוזמה: ${d20}+${bonus}=${total}${penaltyNote}`, good: total >= 11 }
+        );
+        setQuickActions(['אני מנצל מחסה ותוקף טקטית', 'אני מפעיל לחץ על נקודת התורפה', 'אני שותה שיקוי ריפוי']);
+      } else if (botState.stage === 4) {
+        botState.stage = 5;
+        botState.usedSceneTypes.push('הכרעה והשפעה על העולם');
+        botState.realChoiceMade = true;
+        updateHeroSheetUI();
+        appendChatMessage(
+          'dm',
+          `<strong>שלב 5 — התחייה והחזרה עם השיקוי</strong> (סוג סצנה: הכרעה והשלכה)<br><br>שילמת מחיר פיזי וטקטי, אבל עמדת בלחץ בזכות התאמה ושיקול דעת ולא בזכות נס. חזרת אל אנשי העמק עם הוכחה חותכת והשפעה ממשית על גורל המקום: הבחירה שלך שינתה את מאזן הכוחות מול <strong>${currentQuest.villain.name}</strong> — ומה שהושג כרוך כעת באחריות להמשיך לשמור על השינוי.<br><br><em>בדיקת איכות סיפורית הושלמה: שינוי ממשי בדמות, השפעה על הסביבה, עקביות חפצים וגיוון שלבים.</em>`,
+          { label: `הכרעה הושלמה • 5/5 שלבים`, good: true }
+        );
+        setQuickActions(['צור לי הרפתקה חדשה לגמרי', 'אני נשאר לסקור את ההשלכות על העמק']);
+      } else {
+        appendChatMessage('dm', `המערכה הזו הושלמה על כל 5 שלביה ובהתאם לעקרונות הסיפור הנעולים. תוכל לפתוח את <strong>מחולל ההרפתקאות</strong> כדי ליצור פרק חדש!`);
+        setQuickActions(['צור לי הרפתקה חדשה לגמרי']);
+      }
+    }
+
+    document.getElementById('chatForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      handlePlayerAction(document.getElementById('chatInput').value);
+    });
+
+    document.getElementById('resetBotBtn').addEventListener('click', () => {
+      startBotWithQuest(currentQuest);
+      showToast('המשחק אופס והותחל מחדש');
+    });
+
+    document.getElementById('usePotionBtn').addEventListener('click', () => {
+      if (botState.potions > 0) {
+        handlePlayerAction('אני שותה שיקוי ריפוי');
+      } else {
+        showToast('לא נותרו שיקויי ריפוי בתיק!');
+      }
+    });
+
+    document.getElementById('quickD20Btn').addEventListener('click', () => {
+      const r = randInt(1, 20);
+      playTone(r === 20 ? 'crit' : 'dice');
+      handlePlayerAction(`אני מגלגל קוביית גורל (d20) ויצא לי ${r}!`);
+    });
+
+    // ===================== DICE ARENA & FORGE =====================
+    function rollPolyDie(sides) {
+      const dieVisual = document.getElementById('dieVisual');
+      const numEl = document.getElementById('dieResultNumber');
+      const detailEl = document.getElementById('dieResultDetail');
+      const badgeEl = document.getElementById('dieBadge');
+
+      dieVisual.classList.remove('dice-rolling');
+      void dieVisual.offsetWidth;
+      dieVisual.classList.add('dice-rolling');
+
+      let raw = randInt(1, sides);
+      let note = `גלגול d${sides}: ${raw}`;
+
+      if (sides === 20 && rollMode !== 'normal') {
+        const r1 = randInt(1, 20);
+        const r2 = randInt(1, 20);
+        raw = rollMode === 'adv' ? Math.max(r1, r2) : Math.min(r1, r2);
+        note = `${rollMode === 'adv' ? 'יתרון' : 'חיסרון'} (${r1}, ${r2}) ← נבחר ${raw}`;
+      }
+
+      const finalVal = raw + rollModifier;
+      const modStr = rollModifier === 0 ? '' : rollModifier > 0 ? ` + ${rollModifier}` : ` - ${Math.abs(rollModifier)}`;
+
+      numEl.textContent = finalVal;
+      detailEl.textContent = `${note}${modStr} = ${finalVal}`;
+
+      badgeEl.classList.add('hidden');
+      if (sides === 20 && raw === 20) {
+        playTone('crit');
+        badgeEl.textContent = '✨ פגיעה קריטית! (20 טבעי)';
+        badgeEl.className = 'mt-2 inline-block rounded-full border border-emerald-400/50 bg-emerald-500/20 px-3 py-0.5 text-xs font-bold text-emerald-300';
+      } else if (sides === 20 && raw === 1) {
+        playTone('hit');
+        badgeEl.textContent = '💀 כשלון קריטי (1 טבעי)';
+        badgeEl.className = 'mt-2 inline-block rounded-full border border-rose-400/50 bg-rose-500/20 px-3 py-0.5 text-xs font-bold text-rose-300';
+      } else {
+        playTone('dice');
+      }
+
+      rollHistory.unshift({ sides, finalVal, note: `${note}${modStr}` });
+      rollHistory = rollHistory.slice(0, 10);
+      renderRollHistory();
+    }
+
+    function renderRollHistory() {
+      const box = document.getElementById('rollHistoryList');
+      if (rollHistory.length === 0) {
+        box.innerHTML = '<p class="text-slate-500">טרם בוצעו גלגולים בסשן זה.</p>';
+        return;
+      }
+      box.innerHTML = rollHistory.map((h) => `
+        <div class="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-1.5">
+          <span class="text-slate-300">${h.note}</span>
+          <span class="font-bold text-amber-300">${h.finalVal}</span>
+        </div>
+      `).join('');
+    }
+
+    document.querySelectorAll('.die-btn').forEach((btn) => {
+      btn.addEventListener('click', () => rollPolyDie(parseInt(btn.dataset.die, 10)));
+    });
+
+    document.querySelectorAll('.roll-mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        rollMode = btn.dataset.mode;
+        document.querySelectorAll('.roll-mode-btn').forEach((b) => {
+          b.className = b.dataset.mode === rollMode
+            ? 'roll-mode-btn rounded-lg bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-300'
+            : 'roll-mode-btn rounded-lg px-3 py-1 text-xs text-slate-400 hover:text-white';
+        });
+      });
+    });
+
+    document.getElementById('modPlusBtn').addEventListener('click', () => {
+      rollModifier = Math.min(10, rollModifier + 1);
+      document.getElementById('modValueLabel').textContent = (rollModifier >= 0 ? '+' : '') + rollModifier;
+    });
+    document.getElementById('modMinusBtn').addEventListener('click', () => {
+      rollModifier = Math.max(-5, rollModifier - 1);
+      document.getElementById('modValueLabel').textContent = (rollModifier >= 0 ? '+' : '') + rollModifier;
+    });
+    document.getElementById('clearRollLogBtn').addEventListener('click', () => {
+      rollHistory = [];
+      renderRollHistory();
+    });
+
+    function forgeItem() {
+      playTone('magic');
+      const item = pick(MAGIC_ITEMS);
+      document.getElementById('forgedItemCard').innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="font-bold text-white">${item.name}</h4>
+          <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${item.color}">${item.rarity}</span>
+        </div>
+        <p class="mt-2 text-xs leading-relaxed text-slate-300">${item.effect}</p>
+      `;
+    }
+
+    function forgeNpc() {
+      playTone('dice');
+      const npc = pick(NPCS);
+      document.getElementById('forgedNpcCard').innerHTML = `
+        <h4 class="font-bold text-amber-200">${npc.name}</h4>
+        <div class="text-xs text-teal-300">${npc.role}</div>
+        <p class="mt-2 text-xs text-slate-300"><strong>אופי:</strong> ${npc.trait}</p>
+        <p class="mt-1 text-xs text-slate-400"><strong>סוד:</strong> ${npc.secret}</p>
+      `;
+    }
+
+    document.getElementById('forgeItemBtn').addEventListener('click', forgeItem);
+    document.getElementById('forgeNpcBtn').addEventListener('click', forgeNpc);
+
+    // ===================== ARCHIVE LIBRARY =====================
+    function renderLibrary() {
+      const grid = document.getElementById('savedLibraryGrid');
+      if (savedQuests.length === 0) {
+        grid.innerHTML = `<div class="col-span-full rounded-2xl border border-dashed border-slate-700 p-10 text-center text-sm text-slate-400">הארכיון ריק. צור הרפתקה חדשה ושמור אותה כאן!</div>`;
+        return;
+      }
+
+      grid.innerHTML = savedQuests.map((q) => `
+        <div class="glass-card flex flex-col justify-between rounded-2xl p-5">
+          <div>
+            <div class="mb-2 flex items-center justify-between text-[11px]">
+              <span class="rounded-full border border-amber-500/35 bg-amber-500/15 px-2.5 py-0.5 text-amber-200">${q.genreLabel}</span>
+              <span class="text-slate-400">${q.tierText}</span>
+            </div>
+            <h3 class="font-fantasy text-xl font-bold text-white">${q.title}</h3>
+            <p class="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-300">${q.hook}</p>
+          </div>
+          <div class="mt-4 flex items-center gap-2 border-t border-slate-800 pt-3">
+            <button data-play-id="${q.id}" class="gold-btn flex-1 rounded-lg py-2 text-xs">שחק עם הבוט</button>
+            <button data-del-id="${q.id}" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-400 hover:border-rose-500/40 hover:text-rose-300">מחק</button>
+          </div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('[data-play-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const found = savedQuests.find((q) => q.id === btn.dataset.playId);
+          if (found) {
+            startBotWithQuest(found);
+            switchTab('bot');
+          }
+        });
+      });
+
+      grid.querySelectorAll('[data-del-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          savedQuests = savedQuests.filter((q) => q.id !== btn.dataset.delId);
+          persistSaved();
+          renderLibrary();
+          showToast('ההרפתקה הוסרה מהארכיון');
+        });
+      });
+    }
+
+    document.getElementById('archiveNewQuestBtn').addEventListener('click', () => {
+      switchTab('generator');
+      generateQuest(true);
+    });
+
+    // ===================== AMBIENT EMBERS CANVAS =====================
+    function initEmbers() {
+      const canvas = document.getElementById('emberCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let embers = [];
+
+      function resize() {
+        canvas.width = canvas.offsetWidth || 800;
+        canvas.height = canvas.offsetHeight || 340;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      for (let i = 0; i < 34; i++) {
+        embers.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 2.2 + 0.6,
+          vy: Math.random() * 0.6 + 0.25,
+          vx: (Math.random() - 0.5) * 0.35,
+          alpha: Math.random() * 0.65 + 0.25
+        });
+      }
+
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        embers.forEach((p) => {
+          p.y -= p.vy;
+          p.x += p.vx;
+          if (p.y < -10) {
+            p.y = canvas.height + 10;
+            p.x = Math.random() * canvas.width;
+          }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(251, 191, 36, ${p.alpha})`;
+          ctx.fill();
+        });
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // ===================== ADMIN PANEL & LEARNING UI =====================
+    function renderAdminPanel() {
+      const dom = getDominantStyle();
+      const domInfo = STYLE_LABELS[dom];
+      const totalClicks = Object.values(learningStats.counts).reduce((a, b) => a + b, 0) || 1;
+
+      document.getElementById('learningDominantBox').innerHTML = `
+        <strong class="text-teal-300">סגנון מוביל שנלמד:</strong> ${domInfo.label}<br>
+        <span class="text-slate-300">${domInfo.hint}</span>
+      `;
+
+      document.getElementById('learningBarsContainer').innerHTML = Object.entries(learningStats.counts).map(([key, val]) => {
+        const pct = Math.round((val / totalClicks) * 100);
+        const meta = STYLE_LABELS[key];
+        return `
+          <div>
+            <div class="mb-1 flex items-center justify-between text-xs">
+              <span class="text-slate-200">${meta.label}</span>
+              <span class="font-bold text-amber-300">${pct}% (${val})</span>
+            </div>
+            <div class="h-2 overflow-hidden rounded-full bg-slate-900">
+              <div class="h-full rounded-full ${meta.color} transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('likesCountLabel').textContent = learningStats.likes;
+      document.getElementById('dislikesCountLabel').textContent = learningStats.dislikes;
+
+      document.getElementById('toggleInjuries').checked = !!STORYTELLING_PRINCIPLES.toggles?.injuries;
+      document.getElementById('toggleObjectTracking').checked = !!STORYTELLING_PRINCIPLES.toggles?.objectTracking;
+      document.getElementById('toggleAutoAdapt').checked = !!STORYTELLING_PRINCIPLES.toggles?.autoAdapt;
+
+      const fields = [
+        { section: 'realism_and_tone', key: 'no_romanticization', title: 'ריאליזם: ללא רומנטיזציה של כאב/אובדן' },
+        { section: 'realism_and_tone', key: 'grounded_consequences', title: 'ריאליזם: השלכות ממשיות שנמשכות' },
+        { section: 'realism_and_tone', key: 'earned_survival', title: 'ריאליזם: שרידה טקטית בלבד' },
+        { section: 'continuity_and_logic', key: 'no_unexplained_spawns', title: 'רצף: אין הופעות לא מוסברות' },
+        { section: 'continuity_and_logic', key: 'object_tracking', title: 'רצף: מעקב חפצים שנפלו/אבדו' },
+        { section: 'continuity_and_logic', key: 'single_cause_discipline', title: 'רצף: משמעת סיבה אחת' },
+        { section: 'anti_repetition', key: 'break_the_template', title: 'גיוון: שבירת תבניות חוזרות' },
+        { section: 'anti_repetition', key: 'vary_chapters', title: 'גיוון: שינוי סביבה וטמפו בכל פרק' },
+        { section: 'anti_repetition', key: 'unified_direction', title: 'גיוון: מטרת-על אחידה' }
+      ];
+
+      document.getElementById('adminRulesFormFields').innerHTML = fields.map((f) => `
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-amber-200">${f.title}</label>
+          <textarea data-sec="${f.section}" data-key="${f.key}" rows="2" class="admin-rule-input w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none">${STORYTELLING_PRINCIPLES[f.section][f.key]}</textarea>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('saveAdminRulesBtn')?.addEventListener('click', () => {
+      document.querySelectorAll('.admin-rule-input').forEach((ta) => {
+        STORYTELLING_PRINCIPLES[ta.dataset.sec][ta.dataset.key] = ta.value.trim();
+      });
+      STORYTELLING_PRINCIPLES.toggles = {
+        injuries: document.getElementById('toggleInjuries').checked,
+        objectTracking: document.getElementById('toggleObjectTracking').checked,
+        autoAdapt: document.getElementById('toggleAutoAdapt').checked
+      };
+      persistAdminAndLearning();
+      showToast('עקרונות הבוט נשמרו והופעלו מיידית!');
+    });
+
+    document.getElementById('resetAdminDefaultsBtn')?.addEventListener('click', () => {
+      STORYTELLING_PRINCIPLES = JSON.parse(JSON.stringify(DEFAULT_STORYTELLING_PRINCIPLES));
+      persistAdminAndLearning();
+      renderAdminPanel();
+      showToast('העקרונות אופסו לברירת המחדל');
+    });
+
+    document.getElementById('resetLearningBtn')?.addEventListener('click', () => {
+      learningStats = JSON.parse(JSON.stringify(DEFAULT_LEARNING));
+      persistAdminAndLearning();
+      renderAdminPanel();
+      showToast('נתוני הלמידה אופסו');
+    });
+
+    document.getElementById('exportPrinciplesBtn')?.addEventListener('click', () => {
+      copyTextSafe(JSON.stringify({ principles: STORYTELLING_PRINCIPLES, learned_preferences: learningStats }, null, 2));
+    });
+
+    // ===================== LOCKED PRINCIPLES MODAL =====================
+    function openRulesModal() {
+      const body = document.getElementById('rulesModalBody');
+      const p = STORYTELLING_PRINCIPLES;
+      body.innerHTML = `
+        <div class="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3">
+          <div class="font-bold text-amber-300">ריאליזם וטון (Realism & Tone)</div>
+          <ul class="mt-1.5 list-disc space-y-1 pr-4 text-slate-300">
+            <li>${p.realism_and_tone.no_romanticization}</li>
+            <li>${p.realism_and_tone.grounded_consequences}</li>
+            <li>${p.realism_and_tone.earned_survival}</li>
+          </ul>
+        </div>
+        <div class="rounded-xl border border-indigo-500/25 bg-indigo-500/5 p-3">
+          <div class="font-bold text-indigo-300">רצף והיגיון פנימי (Continuity & Logic)</div>
+          <ul class="mt-1.5 list-disc space-y-1 pr-4 text-slate-300">
+            <li>${p.continuity_and_logic.no_unexplained_spawns}</li>
+            <li>${p.continuity_and_logic.object_tracking}</li>
+            <li>${p.continuity_and_logic.single_cause_discipline}</li>
+          </ul>
+        </div>
+        <div class="rounded-xl border border-teal-500/25 bg-teal-500/5 p-3">
+          <div class="font-bold text-teal-300">מניעת חזרה (Anti-Repetition)</div>
+          <ul class="mt-1.5 list-disc space-y-1 pr-4 text-slate-300">
+            <li>${p.anti_repetition.break_the_template}</li>
+            <li>${p.anti_repetition.vary_chapters}</li>
+            <li>${p.anti_repetition.unified_direction}</li>
+          </ul>
+        </div>
+        <div class="rounded-xl border border-slate-700 bg-slate-900/70 p-3">
+          <div class="font-bold text-white">מעגל הסיפור (5 שלבים קבועים)</div>
+          <div class="mt-2 space-y-1.5">
+            ${p.story_circle_5_stages.map((s) => `<div><strong class="text-amber-300">${s.stage}. ${s.name}:</strong> ${s.purpose}</div>`).join('')}
+          </div>
+        </div>
+        <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3">
+          <div class="font-bold text-emerald-300">בדיקות איכות סיפוריות</div>
+          <ul class="mt-1.5 list-disc space-y-1 pr-4 text-slate-300">
+            <li>${p.story_quality_checks.real_character_change}</li>
+            <li>${p.story_quality_checks.environmental_impact}</li>
+            <li>${p.story_quality_checks.originality_x_structure}</li>
+          </ul>
+        </div>
+      `;
+      const modal = document.getElementById('rulesModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('openRulesModalBtn')?.addEventListener('click', openRulesModal);
+    document.getElementById('closeRulesModalBtn')?.addEventListener('click', () => {
+      const modal = document.getElementById('rulesModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+    document.getElementById('rulesModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'rulesModal') {
+        e.target.classList.add('hidden');
+        e.target.classList.remove('flex');
+      }
+    });
+
+    // ===================== MULTIPLAYER (WEBRTC PEERJS P2P) =====================
+    const mpState = {
+      peer: null,
+      isHost: false,
+      roomCode: null,
+      connections: [],
+      hostConn: null,
+      connected: false,
+      members: [],
+      feed: []
+    };
+
+    function getMyMemberObj() {
+      const name = (document.getElementById('joinNameInput')?.value.trim()) ||
+        (document.getElementById('heroNameInput')?.value.trim()) ||
+        'הרפתקן אלמוני';
+      const heroClass = document.getElementById('heroClassSelect')?.value || 'לוחם';
+      return {
+        id: 'me',
+        name,
+        heroClass,
+        hp: botState.hp,
+        maxHp: botState.maxHp,
+        isHost: mpState.isHost,
+        online: true
+      };
+    }
+
+    function updateMpStatus(text, style = 'idle') {
+      const badge = document.getElementById('mpStatusBadge');
+      const dot = document.getElementById('partyOnlineDot');
+      if (style === 'online') {
+        badge.className = 'flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-300';
+        badge.innerHTML = `<span class="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>${text}`;
+        dot.classList.remove('hidden');
+      } else if (style === 'waiting') {
+        badge.className = 'flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 px-3.5 py-1.5 text-xs font-semibold text-amber-300';
+        badge.innerHTML = `<span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>${text}`;
+        dot.classList.remove('hidden');
+      } else {
+        badge.className = 'flex items-center gap-2 rounded-full border border-slate-600 bg-slate-900/90 px-3.5 py-1.5 text-xs font-semibold text-slate-300';
+        badge.innerHTML = `<span class="h-2.5 w-2.5 rounded-full bg-slate-400"></span>${text}`;
+        dot.classList.add('hidden');
+      }
+    }
+
+    function renderPartyRoster() {
+      const list = document.getElementById('partyRosterList');
+      const members = [getMyMemberObj(), ...mpState.members];
+      document.getElementById('partyCountLabel').textContent = members.length;
+
+      list.innerHTML = members.map((m) => `
+        <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/75 px-3.5 py-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="h-2.5 w-2.5 rounded-full ${m.online ? 'bg-emerald-400' : 'bg-slate-500'}"></span>
+            <div>
+              <div class="flex items-center gap-1.5 text-sm font-bold text-white">
+                ${m.name}
+                ${m.isHost ? '<span class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">מארח</span>' : ''}
+              </div>
+              <div class="text-[11px] text-slate-400">${m.heroClass}</div>
+            </div>
+          </div>
+          <span class="rounded-lg bg-rose-500/15 px-2 py-0.5 text-[11px] font-semibold text-rose-300">${m.hp}/${m.maxHp} HP</span>
+        </div>
+      `).join('');
+    }
+
+    function addPartyMessage(author, text, kind = 'chat') {
+      const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+      mpState.feed.push({ author, text, kind, time });
+      const box = document.getElementById('partyChatFeed');
+      const el = document.createElement('div');
+      if (kind === 'system') {
+        el.className = 'rounded-lg border border-indigo-500/25 bg-indigo-500/10 px-3 py-1.5 text-center text-xs text-indigo-200';
+        el.textContent = text;
+      } else if (kind === 'roll') {
+        el.className = 'rounded-xl border border-amber-500/35 bg-amber-500/12 px-3.5 py-2 text-xs text-amber-100';
+        el.innerHTML = `<div class="flex items-center justify-between"><strong class="text-amber-300">🎲 ${author}</strong><span class="text-[10px] text-slate-400">${time}</span></div><div class="mt-0.5 font-semibold">${text}</div>`;
+      } else if (kind === 'quest') {
+        el.className = 'rounded-xl border border-teal-500/35 bg-teal-500/12 px-3.5 py-2.5 text-xs text-teal-50';
+        el.innerHTML = `<div class="flex items-center justify-between"><strong class="text-teal-300">📜 ${author} שיתף הרפתקה</strong><span class="text-[10px] text-slate-400">${time}</span></div><div class="mt-1">${text}</div>`;
+      } else {
+        el.className = 'rounded-xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-2 text-xs text-slate-100';
+        el.innerHTML = `<div class="flex items-center justify-between"><strong class="text-amber-200">${author}</strong><span class="text-[10px] text-slate-400">${time}</span></div><div class="mt-0.5 leading-relaxed">${text}</div>`;
+      }
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function broadcastPartyPayload(payload) {
+      if (mpState.isHost) {
+        mpState.connections.forEach((c) => {
+          if (c.open) {
+            try { c.send(payload); } catch (e) {}
+          }
+        });
+      } else if (mpState.hostConn && mpState.hostConn.open) {
+        try { mpState.hostConn.send(payload); } catch (e) {}
+      }
+    }
+
+    function handleIncomingPartyPayload(data, conn) {
+      if (!data || !data.type) return;
+      if (data.type === 'join') {
+        const exists = mpState.members.some((m) => m.id === data.member.id);
+        if (!exists) mpState.members.push(data.member);
+        renderPartyRoster();
+        addPartyMessage('מערכת', `${data.member.name} (${data.member.heroClass}) הצטרף לחבורה!`, 'system');
+        if (mpState.isHost) {
+          broadcastPartyPayload({ type: 'roster', members: [getMyMemberObj(), ...mpState.members] });
+        }
+      } else if (data.type === 'roster' && !mpState.isHost) {
+        const myName = getMyMemberObj().name;
+        mpState.members = data.members.filter((m) => m.name !== myName);
+        renderPartyRoster();
+      } else if (data.type === 'msg') {
+        addPartyMessage(data.author, data.text, data.kind || 'chat');
+        if (mpState.isHost) {
+          mpState.connections.forEach((c) => {
+            if (c !== conn && c.open) {
+              try { c.send(data); } catch (e) {}
+            }
+          });
+        }
+      }
+    }
+
+    function leavePartyRoom() {
+      if (mpState.peer) {
+        try { mpState.peer.destroy(); } catch (e) {}
+      }
+      mpState.peer = null;
+      mpState.connections = [];
+      mpState.hostConn = null;
+      mpState.isHost = false;
+      mpState.roomCode = null;
+      mpState.connected = false;
+      mpState.members = [];
+      document.getElementById('hostRoomCodeBox').classList.add('hidden');
+      document.getElementById('leaveRoomBtn').classList.add('hidden');
+      document.getElementById('shareCurrentQuestBtn').classList.add('hidden');
+      updateMpStatus('מנותק מחדר', 'idle');
+      renderPartyRoster();
+      addPartyMessage('מערכת', 'עזבת את חדר החבורה.', 'system');
+    }
+
+    function hostPartyRoom() {
+      leavePartyRoom();
+      const shortCode = 'DRG-' + randInt(1000, 9999);
+      const peerId = 'megilat-hamavoch-' + shortCode.toLowerCase();
+      mpState.isHost = true;
+      mpState.roomCode = shortCode;
+
+      document.getElementById('currentRoomCode').textContent = shortCode;
+      document.getElementById('hostRoomCodeBox').classList.remove('hidden');
+      document.getElementById('leaveRoomBtn').classList.remove('hidden');
+      document.getElementById('shareCurrentQuestBtn').classList.remove('hidden');
+      updateMpStatus(`מארח חדר ${shortCode} (ממתין לחברים)`, 'waiting');
+      renderPartyRoster();
+
+      if (typeof Peer === 'undefined') {
+        addPartyMessage('מערכת', `נוצר חדר ${shortCode} במצב מקומי (שירות החיבור החיצוני אינו זמין כרגע בדפדפן).`, 'system');
+        return;
+      }
+
+      try {
+        const peer = new Peer(peerId);
+        mpState.peer = peer;
+
+        peer.on('open', () => {
+          mpState.connected = true;
+          updateMpStatus(`מחובר אונליין • קוד: ${shortCode}`, 'online');
+          addPartyMessage('מערכת', `החדר ${shortCode} פתוח כעת לחברים מרחבי העולם! שלח להם את הקוד כדי שיצטרפו.`, 'system');
+          showToast(`החדר ${shortCode} נפתח אונליין!`);
+        });
+
+        peer.on('connection', (conn) => {
+          mpState.connections.push(conn);
+          conn.on('data', (data) => handleIncomingPartyPayload(data, conn));
+          conn.on('close', () => {
+            mpState.connections = mpState.connections.filter((c) => c !== conn);
+          });
+        });
+
+        peer.on('error', () => {
+          updateMpStatus(`חדר ${shortCode} (מצב מקומי)`, 'waiting');
+          addPartyMessage('מערכת', 'לא ניתן להתחבר לשרת האיתות החיצוני מהדפדפן כרגע — החדר פעיל במצב מקומי להדגמה.', 'system');
+        });
+      } catch (e) {
+        updateMpStatus(`חדר ${shortCode} (מצב מקומי)`, 'waiting');
+      }
+    }
+
+    function joinPartyRoom() {
+      const codeInput = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+      if (!codeInput) {
+        showToast('הזן קוד חדר תקין כדי להתחבר');
+        return;
+      }
+      leavePartyRoom();
+      mpState.isHost = false;
+      mpState.roomCode = codeInput;
+      const targetPeerId = 'megilat-hamavoch-' + codeInput.toLowerCase();
+      updateMpStatus(`מתחבר לחדר ${codeInput}...`, 'waiting');
+      document.getElementById('leaveRoomBtn').classList.remove('hidden');
+
+      if (typeof Peer === 'undefined') {
+        addPartyMessage('מערכת', 'שירות החיבור החיצוני אינו זמין כרגע בדפדפן.', 'system');
+        return;
+      }
+
+      try {
+        const peer = new Peer();
+        mpState.peer = peer;
+        peer.on('open', () => {
+          const conn = peer.connect(targetPeerId);
+          mpState.hostConn = conn;
+          conn.on('open', () => {
+            mpState.connected = true;
+            updateMpStatus(`מחובר לחדר ${codeInput}`, 'online');
+            const myMember = getMyMemberObj();
+            myMember.id = peer.id;
+            conn.send({ type: 'join', member: myMember });
+            addPartyMessage('מערכת', `התחברת בהצלחה לחדר ${codeInput}!`, 'system');
+            showToast(`הצטרפת לחדר ${codeInput}!`);
+          });
+          conn.on('data', (data) => handleIncomingPartyPayload(data, conn));
+          conn.on('error', () => {
+            updateMpStatus('החיבור לחדר נכשל', 'idle');
+            addPartyMessage('מערכת', `לא נמצא חדר פעיל עם הקוד ${codeInput}. ודא שהמארח פתח את החדר.`, 'system');
+          });
+        });
+        peer.on('error', () => {
+          updateMpStatus('החיבור לחדר נכשל', 'idle');
+          addPartyMessage('מערכת', 'שגיאה בחיבור לחדר. בדוק את קוד החדר או את החיבור לרשת.', 'system');
+        });
+      } catch (e) {
+        updateMpStatus('החיבור לחדר נכשל', 'idle');
+      }
+    }
+
+    document.getElementById('hostRoomBtn').addEventListener('click', hostPartyRoom);
+    document.getElementById('joinRoomBtn').addEventListener('click', joinPartyRoom);
+    document.getElementById('leaveRoomBtn').addEventListener('click', leavePartyRoom);
+    document.getElementById('heroMultiplayerBtn').addEventListener('click', () => switchTab('multiplayer'));
+
+    document.getElementById('copyRoomCodeBtn').addEventListener('click', () => {
+      if (mpState.roomCode) copyTextSafe(mpState.roomCode);
+    });
+    document.getElementById('copyInviteMsgBtn').addEventListener('click', () => {
+      if (!mpState.roomCode) return;
+      copyTextSafe(`בואו לשחק איתי מבוכים ודרקונים במגילת המבוך! קוד החדר שלי: ${mpState.roomCode} (ההרפתקה: ${currentQuest.title})`);
+    });
+
+    document.getElementById('simulateGuestBtn').addEventListener('click', () => {
+      const sampleGuests = [
+        { id: 'sim-' + Date.now(), name: 'תמר שומרת הרוח', heroClass: 'קוסמת', hp: 24, maxHp: 24, isHost: false, online: true },
+        { id: 'sim-' + Date.now(), name: 'דניאל פגיון הלילה', heroClass: 'נוכל', hp: 28, maxHp: 28, isHost: false, online: true },
+        { id: 'sim-' + Date.now(), name: 'עומר אביר השחר', heroClass: 'כוהן', hp: 30, maxHp: 30, isHost: false, online: true }
+      ];
+      const g = pick(sampleGuests);
+      mpState.members.push(g);
+      renderPartyRoster();
+      addPartyMessage('מערכת', `${g.name} (${g.heroClass}) הצטרף כדמות אורחת!`, 'system');
+      playTone('magic');
+    });
+
+    document.getElementById('partyQuickD20Btn').addEventListener('click', () => {
+      const r = randInt(1, 20);
+      const me = getMyMemberObj().name;
+      const text = `גלגול קוביית גורל (d20): ${r}${r === 20 ? ' — ✨ פגיעה קריטית!' : r === 1 ? ' — 💀 כשלון קריטי!' : ''}`;
+      playTone(r === 20 ? 'crit' : 'dice');
+      addPartyMessage(me, text, 'roll');
+      broadcastPartyPayload({ type: 'msg', author: me, text, kind: 'roll' });
+    });
+
+    document.getElementById('shareCurrentQuestBtn').addEventListener('click', () => {
+      const me = getMyMemberObj().name;
+      const text = `<strong>${currentQuest.title}</strong> (${currentQuest.genreLabel} • ${currentQuest.tierText})<br>${currentQuest.hook}`;
+      addPartyMessage(me, text, 'quest');
+      broadcastPartyPayload({ type: 'msg', author: me, text, kind: 'quest' });
+      showToast('ההרפתקה שותפה עם החבורה!');
+    });
+
+    document.getElementById('partyChatForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('partyChatInput');
+      const txt = input.value.trim();
+      if (!txt) return;
+      input.value = '';
+      const me = getMyMemberObj().name;
+      addPartyMessage(me, txt, 'chat');
+      broadcastPartyPayload({ type: 'msg', author: me, text: txt, kind: 'chat' });
+    });
+
+    // ===================== AUTH & GOOGLE SIGN-IN CONTROLLER =====================
+    let pendingAuthEmail = null;
+
+    function updateAuthUI() {
+      const btnLabel = document.getElementById('authBtnLabel');
+      const badge = document.getElementById('vaultStatusBadge');
+      const s1 = document.getElementById('authStep1');
+      const s2 = document.getElementById('authStep2');
+      const s3 = document.getElementById('authStep3');
+
+      if (vaultCrypto.isUnlocked()) {
+        btnLabel.textContent = (vaultCrypto.userEmail || 'מחובר').split('@')[0];
+        if (badge) {
+          badge.className = 'rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300';
+          badge.textContent = `כספת פתוחה ומוצפנת • ${vaultCrypto.userEmail}`;
+        }
+        s1.classList.add('hidden');
+        s2.classList.add('hidden');
+        s3.classList.remove('hidden');
+        document.getElementById('signedInUserLabel').textContent = vaultCrypto.userEmail;
+      } else {
+        btnLabel.textContent = 'כניסה ואבטחה';
+        if (badge) {
+          badge.className = 'rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300';
+          badge.textContent = 'כספת נעולה / טרם הוגדרה סיסמה';
+        }
+        s3.classList.add('hidden');
+        if (pendingAuthEmail) {
+          s1.classList.add('hidden');
+          s2.classList.remove('hidden');
+          document.getElementById('pendingUserEmail').textContent = pendingAuthEmail;
+        } else {
+          s1.classList.remove('hidden');
+          s2.classList.add('hidden');
+        }
+      }
+      lucide.createIcons();
+    }
+
+    function openAuthModal() {
+      updateAuthUI();
+      try {
+        const cid = localStorage.getItem('dnd_google_client_id');
+        if (cid && document.getElementById('googleClientIdInput')) {
+          document.getElementById('googleClientIdInput').value = cid;
+        }
+        if (cid && window.google && window.google.accounts && window.google.accounts.id) {
+          window.google.accounts.id.initialize({
+            client_id: cid,
+            callback: (resp) => {
+              try {
+                const payload = JSON.parse(atob(resp.credential.split('.')[1]));
+                pendingAuthEmail = payload.email || 'google-user@gmail.com';
+                updateAuthUI();
+                showToast('התחברת עם Google! כעת בחר סיסמת הצפנה.');
+              } catch (e) {}
+            }
+          });
+          const btnWrap = document.getElementById('googleRealBtnContainer');
+          btnWrap.innerHTML = '';
+          window.google.accounts.id.renderButton(btnWrap, { theme: 'filled_black', size: 'large', text: 'continue_with' });
+        }
+      } catch (e) {}
+      const modal = document.getElementById('authModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('openAuthBtn')?.addEventListener('click', openAuthModal);
+    document.getElementById('closeAuthModalBtn')?.addEventListener('click', () => {
+      const m = document.getElementById('authModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+
+    document.getElementById('googleQuickLoginBtn')?.addEventListener('click', () => {
+      const typed = document.getElementById('authEmailInput').value.trim();
+      pendingAuthEmail = typed && typed.includes('@') ? typed : 'player.google@gmail.com';
+      updateAuthUI();
+      showToast('חשבון Google אומת — בחר סיסמה להצפנת הכספת');
+    });
+
+    document.getElementById('emailContinueBtn')?.addEventListener('click', () => {
+      const typed = document.getElementById('authEmailInput').value.trim();
+      if (!typed || !typed.includes('@')) {
+        showToast('הזן כתובת אימייל תקינה');
+        return;
+      }
+      pendingAuthEmail = typed;
+      updateAuthUI();
+    });
+
+    document.getElementById('backToStep1Btn')?.addEventListener('click', () => {
+      pendingAuthEmail = null;
+      updateAuthUI();
+    });
+
+    document.getElementById('vaultPasswordInput')?.addEventListener('input', (e) => {
+      const val = e.target.value;
+      const bar = document.getElementById('pwStrengthBar');
+      const lbl = document.getElementById('pwStrengthLabel');
+      let score = 0;
+      if (val.length >= 6) score += 35;
+      if (val.length >= 10) score += 25;
+      if (/[0-9]/.test(val)) score += 20;
+      if (/[^A-Za-z0-9]/.test(val)) score += 20;
+      bar.style.width = `${score}%`;
+      if (score >= 80) { bar.className = 'h-full bg-emerald-400 transition-all'; lbl.textContent = 'חזקה מאוד'; }
+      else if (score >= 55) { bar.className = 'h-full bg-amber-400 transition-all'; lbl.textContent = 'בינונית'; }
+      else { bar.className = 'h-full bg-rose-500 transition-all'; lbl.textContent = 'חלשה'; }
+    });
+
+    document.getElementById('lockVaultBtn')?.addEventListener('click', async () => {
+      const pw = document.getElementById('vaultPasswordInput').value;
+      const cf = document.getElementById('vaultPasswordConfirm').value;
+      if (pw.length < 6) {
+        showToast('הסיסמה חייבת להכיל לפחות 6 תווים');
+        return;
+      }
+      if (pw !== cf) {
+        showToast('הסיסמאות אינן תואמות');
+        return;
+      }
+      if (!window.crypto || !window.crypto.subtle) {
+        showToast('הדפדפן לא תומך ב-Web Crypto API (נדרש HTTPS)');
+        return;
+      }
+      try {
+        await vaultCrypto.unlockOrCreate(pendingAuthEmail || 'player@gmail.com', pw);
+        const testEnc = await vaultCrypto.encryptData({ welcome: 'כספת הנתונים פעילה ומוצפנת', quest: currentQuest.title });
+        const box = document.getElementById('cipherPreviewBox');
+        if (box) box.textContent = JSON.stringify(testEnc);
+        updateAuthUI();
+        playTone('magic');
+        showToast('הסיסמה הוצפנה ב-PBKDF2 והכספת נפתחה בהצלחה! 🔒');
+      } catch (e) {
+        showToast('שגיאה ביצירת ההצפנה בדפדפן');
+      }
+    });
+
+    document.getElementById('signOutBtn')?.addEventListener('click', () => {
+      vaultCrypto.lock();
+      pendingAuthEmail = null;
+      document.getElementById('vaultPasswordInput').value = '';
+      document.getElementById('vaultPasswordConfirm').value = '';
+      updateAuthUI();
+      showToast('הכספת ננעלה והתנתקת בהצלחה');
+    });
+
+    document.getElementById('saveGoogleClientIdBtn')?.addEventListener('click', () => {
+      const val = document.getElementById('googleClientIdInput').value.trim();
+      try {
+        localStorage.setItem('dnd_google_client_id', val);
+      } catch (e) {}
+      showToast(val ? 'Google Client ID נשמר!' : 'המזהה נוקה');
+    });
+
+    document.getElementById('testEncryptBtn')?.addEventListener('click', async () => {
+      if (!vaultCrypto.isUnlocked()) {
+        openAuthModal();
+        showToast('התחבר ובחר סיסמה כדי להצפין נתונים');
+        return;
+      }
+      const enc = await vaultCrypto.encryptData({ sample: 'הודעה סודית מתוך מגילת המבוך', time: Date.now() });
+      document.getElementById('cipherPreviewBox').textContent = JSON.stringify(enc);
+      playTone('dice');
+      showToast('הנתונים הוצפנו ב-AES-GCM-256!');
+    });
+
+    // ===================== INIT =====================
+    window.addEventListener('load', () => {
+      persistSaved();
+      renderQuestCard(currentQuest);
+      startBotWithQuest(currentQuest);
+      forgeItem();
+      forgeNpc();
+      initEmbers();
+      renderPartyRoster();
+      addPartyMessage('מערכת', 'פתח חדר חדש או הצטרף לקוד של חבר כדי לשחק יחד בזמן אמת.', 'system');
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
+
+/**
+ * DungeonVaultCrypto — מחלקת הצפנה עצמאית עבור אתר "מגילת המבוך"
+ * מבוססת על Web Crypto API של הדפדפן:
+ * - גיבוב סיסמה: PBKDF2 עם SHA-256 (100,000 איטרציות) ו-Salt אקראי
+ * - הצפנת נתונים נכנסים: AES-GCM 256-bit עם IV אקראי לכל רשומה
+ *
+ * שימוש ב-GitHub / Render:
+ * העלה קובץ זה ליד index.html והוסף בתוך <head> או לפני סקריפט האפליקציה:
+ * <script src="vault_crypto.js"></script>
+ */
+class DungeonVaultCrypto {
+  constructor(options = {}) {
+    this.encoder = new TextEncoder();
+    this.decoder = new TextDecoder();
+    this.iterations = options.iterations || 100000;
+    this.storageKey = options.storageKey || 'dnd_vault_auth_v1';
+    this.inboxKey = options.inboxKey || 'dnd_encrypted_inbox_v1';
+    this.activeKey = null;
+    this.saltHex = null;
+    this.userEmail = null;
+  }
+
+  toBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let i = 0; i < bytes.byteLength; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
+  }
+
+  fromBase64(b64) {
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes.buffer;
+  }
+
+  toHex(bytes) {
+    return Array.from(bytes)
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+
+  fromHex(hex) {
+    const matches = hex.match(/.{1,2}/g) || [];
+    return new Uint8Array(matches.map((byte) => parseInt(byte, 16)));
+  }
+
+  generateSalt(length = 16) {
+    return window.crypto.getRandomValues(new Uint8Array(length));
+  }
+
+  async deriveKey(password, saltBytes) {
+    const baseKey = await window.crypto.subtle.importKey(
+      'raw',
+      this.encoder.encode(password),
+      { name: 'PBKDF2' },
+      false,
+      ['deriveKey', 'deriveBits']
+    );
+    return window.crypto.subtle.deriveKey(
+      {
+        name: 'PBKDF2',
+        salt: saltBytes,
+        iterations: this.iterations,
+        hash: 'SHA-256'
+      },
+      baseKey,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+  }
+
+  async hashPassword(password, saltBytes) {
+    const baseKey = await window.crypto.subtle.importKey(
+      'raw',
+      this.encoder.encode(password),
+      { name: 'PBKDF2' },
+      false,
+      ['deriveBits']
+    );
+    const bits = await window.crypto.subtle.deriveBits(
+      {
+        name: 'PBKDF2',
+        salt: saltBytes,
+        iterations: this.iterations,
+        hash: 'SHA-256'
+      },
+      baseKey,
+      256
+    );
+    return this.toBase64(bits);
+  }
+
+  async unlockOrCreate(email, password) {
+    const saltBytes = this.generateSalt();
+    this.saltHex = this.toHex(saltBytes);
+    this.userEmail = email;
+    const passwordHash = await this.hashPassword(password, saltBytes);
+    this.activeKey = await this.deriveKey(password, saltBytes);
+
+    const record = {
+      email,
+      salt: this.saltHex,
+      passwordHash,
+      algo: `PBKDF2-SHA256-${this.iterations}`,
+      createdAt: new Date().toISOString()
+    };
+
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(record));
+    } catch (e) {
+      // ignore storage quota / privacy mode errors
+    }
+
+    return record;
+  }
+
+  async encryptData(data) {
+    if (!this.activeKey) {
+      throw new Error('Vault is locked. Sign in and set a password first.');
+    }
+    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+    const plaintext = typeof data === 'string' ? data : JSON.stringify(data);
+    const encrypted = await window.crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      this.activeKey,
+      this.encoder.encode(plaintext)
+    );
+    return {
+      alg: 'AES-GCM-256',
+      iv: this.toBase64(iv),
+      ciphertext: this.toBase64(encrypted)
+    };
+  }
+
+  async decryptData(payload) {
+    if (!this.activeKey) {
+      throw new Error('Vault is locked. Sign in and set a password first.');
+    }
+    const iv = new Uint8Array(this.fromBase64(payload.iv));
+    const cipherBuf = this.fromBase64(payload.ciphertext);
+    const decrypted = await window.crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv },
+      this.activeKey,
+      cipherBuf
+    );
+    return this.decoder.decode(decrypted);
+  }
+
+  async storeEncryptedIncoming(entry) {
+    const encrypted = await this.encryptData(entry);
+    try {
+      const existing = JSON.parse(localStorage.getItem(this.inboxKey) || '[]');
+      existing.push(encrypted);
+      localStorage.setItem(this.inboxKey, JSON.stringify(existing.slice(-50)));
+    } catch (e) {
+      // ignore storage errors
+    }
+    return encrypted;
+  }
+
+  lock() {
+    this.activeKey = null;
+    this.userEmail = null;
+  }
+
+  isUnlocked() {
+    return !!this.activeKey;
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.DungeonVaultCrypto = DungeonVaultCrypto;
+}
