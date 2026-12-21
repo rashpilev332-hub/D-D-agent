@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="vault_crypto.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --bg-obsidian: #090b12;
@@ -467,22 +467,109 @@
               <span class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300">דרגה <span id="heroLevel">1</span></span>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-              <div>
+            <div class="mb-2 flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-300">
+              <span>חוקי D&amp;D 5e SRD 5.1 עברי רשמי</span>
+              <button id="rollSrdStatsBtn" type="button" class="rounded border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200 transition hover:bg-amber-500/25">גלגל 4ק6 (השלך נמוך)</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="col-span-2">
                 <label class="mb-1 block text-[11px] text-slate-400">שם הדמות</label>
                 <input id="heroNameInput" type="text" value="אריאל שומר הצל" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-sm text-white focus:border-amber-500 focus:outline-none" />
               </div>
               <div>
-                <label class="mb-1 block text-[11px] text-slate-400">מקצוע</label>
-                <select id="heroClassSelect" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-sm text-white focus:border-amber-500 focus:outline-none">
-                  <option value="לוחם">לוחם</option>
-                  <option value="קוסם">קוסם</option>
-                  <option value="נוכל">נוכל</option>
-                  <option value="כוהן">כוהן</option>
-                  <option value="סייר">סייר</option>
+                <label class="mb-1 block text-[11px] text-slate-400">גזע (SRD 5.1)</label>
+                <select id="heroRaceSelect" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none">
+                  <option value="בן-אנוש">בן-אנוש (+1 להכל)</option>
+                  <option value="אלף">אלף רם (זרז +2, תבנ +1)</option>
+                  <option value="גמד">גמד גבעות (חוס +2, חכמ +1)</option>
+                  <option value="דם דרקון">דם דרקון (כוח +2, כרז +1)</option>
+                  <option value="זד">זד (כרז +2, תבנ +1)</option>
+                  <option value="זוטון">זוטון קל-רגל (זרז +2, כרז +1)</option>
+                  <option value="חצי-אורק">חצי-אורק (כוח +2, חוס +1)</option>
+                  <option value="חצי-אלף">חצי-אלף (כרז +2, +1×2)</option>
+                  <option value="ננס">ננס אבן (תבנ +2, חוס +1)</option>
                 </select>
               </div>
+              <div>
+                <label class="mb-1 block text-[11px] text-slate-400">מקצוע (12 מקצועות)</label>
+                <select id="heroClassSelect" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none">
+                  <option value="לוחם">לוחם (1ק10)</option>
+                  <option value="אשף">אשף (1ק6)</option>
+                  <option value="ברברי">ברברי (1ק12)</option>
+                  <option value="דרואיד">דרואיד (1ק8)</option>
+                  <option value="כוהן">כוהן (1ק8)</option>
+                  <option value="כושף">כושף (1ק6)</option>
+                  <option value="מכשף">מכשף (1ק8)</option>
+                  <option value="נוכל">נוכל (1ק8)</option>
+                  <option value="נזיר">נזיר (1ק8)</option>
+                  <option value="סייר">סייר (1ק10)</option>
+                  <option value="פייטן">פייטן (1ק8)</option>
+                  <option value="פלאדין">פלאדין (1ק10)</option>
+                </select>
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] text-slate-400">נטייה</label>
+                <select id="heroAlignmentSelect" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none">
+                  <option value="ניטראלי טוב">ניטראלי טוב</option>
+                  <option value="סדר טוב">סדר טוב</option>
+                  <option value="תוהו טוב">תוהו טוב</option>
+                  <option value="סדר ניטראלי">סדר ניטראלי</option>
+                  <option value="ניטראלי">ניטראלי</option>
+                  <option value="תוהו ניטראלי">תוהו ניטראלי</option>
+                  <option value="סדר רוע">סדר רוע</option>
+                  <option value="ניטראלי רוע">ניטראלי רוע</option>
+                  <option value="תוהו רוע">תוהו רוע</option>
+                </select>
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] text-slate-400">דרגה (1–20)</label>
+                <input id="heroLevelInput" type="number" min="1" max="20" value="1" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none" />
+              </div>
             </div>
+
+            <!-- SRD 5.1 Ability Scores -->
+            <div class="mt-3 grid grid-cols-3 gap-1.5 text-center" id="srdAbilityGrid">
+              <div class="rounded-lg border border-slate-700/80 bg-slate-950/70 p-1.5">
+                <span class="block text-[10px] text-slate-400">כוח (STR)</span>
+                <input id="statStr" type="number" min="3" max="20" value="15" class="srd-stat-input mt-0.5 w-12 rounded bg-slate-900 text-center text-xs font-bold text-white focus:outline-none" />
+                <span id="modStr" class="block text-[10px] font-bold text-amber-300">+2</span>
+              </div>
+              <div class="rounded-lg border border-slate-700/80 bg-slate-950/70 p-1.5">
+                <span class="block text-[10px] text-slate-400">זריזות (DEX)</span>
+                <input id="statDex" type="number" min="3" max="20" value="14" class="srd-stat-input mt-0.5 w-12 rounded bg-slate-900 text-center text-xs font-bold text-white focus:outline-none" />
+                <span id="modDex" class="block text-[10px] font-bold text-amber-300">+2</span>
+              </div>
+              <div class="rounded-lg border border-slate-700/80 bg-slate-950/70 p-1.5">
+                <span class="block text-[10px] text-slate-400">חוסן (CON)</span>
+                <input id="statCon" type="number" min="3" max="20" value="13" class="srd-stat-input mt-0.5 w-12 rounded bg-slate-900 text-center text-xs font-bold text-white focus:outline-none" />
+                <span id="modCon" class="block text-[10px] font-bold text-amber-300">+1</span>
+              </div>
+              <div class="rounded-lg border border-slate-700/80 bg-slate-950/70 p-1.5">
+                <span class="block text-[10px] text-slate-400">תבונה (INT)</span>
+                <input id="statInt" type="number" min="3" max="20" value="12" class="srd-stat-input mt-0.5 w-12 rounded bg-slate-900 text-center text-xs font-bold text-white focus:outline-none" />
+                <span id="modInt" class="block text-[10px] font-bold text-amber-300">+1</span>
+              </div>
+              <div class="rounded-lg border border-slate-700/80 bg-slate-950/70 p-1.5">
+                <span class="block text-[10px] text-slate-400">חוכמה (WIS)</span>
+                <input id="statWis" type="number" min="3" max="20" value="10" class="srd-stat-input mt-0.5 w-12 rounded bg-slate-900 text-center text-xs font-bold text-white focus:outline-none" />
+                <span id="modWis" class="block text-[10px] font-bold text-amber-300">+0</span>
+              </div>
+              <div class="rounded-lg border border-slate-700/80 bg-slate-950/70 p-1.5">
+                <span class="block text-[10px] text-slate-400">כריזמה (CHA)</span>
+                <input id="statCha" type="number" min="3" max="20" value="8" class="srd-stat-input mt-0.5 w-12 rounded bg-slate-900 text-center text-xs font-bold text-white focus:outline-none" />
+                <span id="modCha" class="block text-[10px] font-bold text-amber-300">-1</span>
+              </div>
+            </div>
+
+            <!-- Derived SRD Meta -->
+            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-1 rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 text-[10px] text-slate-300">
+              <span>שליטה: <strong id="heroProfBonus" class="text-amber-300">+2</strong></span>
+              <span>מהירות: <strong id="heroSpeed" class="text-sky-300">9 מ'</strong></span>
+              <span>גודל: <strong id="heroSize" class="text-slate-200">בינוני</strong></span>
+              <span id="heroSpellDcWrap" class="hidden">ד"ק לחש: <strong id="heroSpellDc" class="text-purple-300">13</strong></span>
+            </div>
+            <div id="heroSrdTraits" class="mt-1.5 rounded-lg border border-slate-800/80 bg-slate-900/50 px-2.5 py-1.5 text-[10px] leading-relaxed text-slate-300"></div>
 
             <!-- HP Bar -->
             <div class="mt-4">
@@ -814,6 +901,14 @@
         </div>
       </div>
 
+      <div id="editorLockNotice" class="hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200">
+        <div class="flex items-center gap-2 font-bold text-amber-300">
+          <i data-lucide="lock" class="h-4 w-4"></i>
+          מצב צפייה בלבד — עריכת האתר נעולה לעורך המורשה
+        </div>
+        <p id="editorLockText" class="mt-1 text-slate-300">רק חשבון Google המוגדר כעורך האתר יכול לשנות את עקרונות הבוט או את הגדרות האתר.</p>
+      </div>
+
       <div class="grid gap-6 lg:grid-cols-12">
         <!-- Learning Insights Dashboard -->
         <div class="glass-card space-y-4 rounded-2xl p-5 lg:col-span-5">
@@ -954,7 +1049,7 @@
   </div>
 
   <!-- Auth & Encrypted Password Vault Modal -->
-  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+  <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center bg-[#090b12]/95 p-4 backdrop-blur-xl">
     <div class="glass-card w-full max-w-md overflow-hidden rounded-2xl border border-emerald-400/35 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/85 px-5 py-3.5">
         <div class="flex items-center gap-2">
@@ -968,7 +1063,7 @@
         <!-- Step 1: Google Sign-In -->
         <div id="authStep1" class="space-y-3">
           <p class="text-xs leading-relaxed text-slate-300">
-            שלב 1: התחבר עם חשבון Google שלך. מיד לאחר מכן תידרש לבחור סיסמה אישית שתוצפן ב-PBKDF2 ותצפין את כל הנתונים הנכנסים ב-AES-GCM-256.
+            חובה להתחבר עם חשבון Google לפני השימוש באתר. מיד לאחר מכן תבחר סיסמה אישית שתגובב ב-PBKDF2 ותצפין את הנתונים הנכנסים ב-AES-GCM-256.
           </p>
 
           <!-- Real Google Button container (renders when Client ID is saved) -->
@@ -1039,7 +1134,81 @@
   </div>
 
   <script>
+    // ===================== DUNGEON VAULT CRYPTO CLASS (AES-GCM-256 + PBKDF2-SHA256) =====================
+    // DungeonVaultCrypto loaded from vault_crypto.js
+
+
     const vaultCrypto = new DungeonVaultCrypto();
+
+    // ===================== SITE EDITOR ACCESS CONTROL =====================
+    // Set the authorized editor's email address here (exact lowercase match).
+    // Leave empty until configured by the site owner.
+    const ADMIN_EDITOR_EMAIL = '';
+
+    function isAuthorizedEditor() {
+      if (!ADMIN_EDITOR_EMAIL) return false;
+      const activeEmail = (vaultCrypto.userEmail || '').trim().toLowerCase();
+      return activeEmail === ADMIN_EDITOR_EMAIL.trim().toLowerCase();
+    }
+
+    // ===================== D&D 5e SRD 5.1 HEBREW OFFICIAL RULES =====================
+    const SRD51_RACES = {
+      "בן-אנוש": { name: "בן-אנוש", bonus: { str:1, dex:1, con:1, int:1, wis:1, cha:1 }, speed: "9 מ'", size: "בינוני", traits: "מדוברת + שפה נוספת." },
+      "אלף": { name: "אלף רם", bonus: { str:0, dex:2, con:0, int:1, wis:0, cha:0 }, speed: "9 מ'", size: "בינוני", traits: "ראיית חושך 18 מ', הבחנה, שושלת פיה (יתרון מהקסמה, ללא הרדמה קסומה), טראנס 4 שעות, אימון בנשק אלפי, לחשון אשף." },
+      "גמד": { name: "גמד גבעות", bonus: { str:0, dex:0, con:2, int:0, wis:1, cha:0 }, speed: "7.5 מ'", size: "בינוני", hpPerLevel: 1, traits: "ראיית חושך 18 מ', עמידות גמדית (יתרון והתנגדות לרעל), קשיחות גמדית (+1 נק\"פ מרבי בכל דרגה). שריון כבד אינו מפחית מהירות." },
+      "דם דרקון": { name: "דם דרקון", bonus: { str:2, dex:0, con:0, int:0, wis:0, cha:1 }, speed: "7.5 מ'", size: "בינוני", traits: "שושלת דרקונית: נשק נשיפה (2ק6 בדרגה 1, עולה ב-6/11/16; ד\"ק 8+חוסן+שליטה) ועמידות לנזק היסוד." },
+      "זד": { name: "זד", bonus: { str:0, dex:0, con:0, int:1, wis:0, cha:2 }, speed: "9 מ'", size: "בינוני", traits: "ראיית חושך 18 מ', עמידות לאש, מסורת הגיהנום (מופתים; דרגה 3 תוכחה שטנית; דרגה 5 חשיכה)." },
+      "זוטון": { name: "זוטון קל-רגל", bonus: { str:0, dex:2, con:0, int:0, wis:0, cha:1 }, speed: "7.5 מ'", size: "קטן", traits: "בר מזל (גלגול מחדש ל-1 ב-ק20), אמיץ (יתרון נגד פחד), קלילות זוטונית, חמקמקות טבעית." },
+      "חצי-אורק": { name: "חצי-אורק", bonus: { str:2, dex:0, con:1, int:0, wis:0, cha:0 }, speed: "9 מ'", size: "בינוני", traits: "ראיית חושך 18 מ', איום, עמידות נחושה (יורד ל-1 נק\"פ במקום 0 פעם במנוחה ארוכה), התקפות פרועות (+קוביית נזק בפגיעה חמורה)." },
+      "חצי-אלף": { name: "חצי-אלף", bonus: { str:0, dex:1, con:1, int:0, wis:0, cha:2 }, speed: "9 מ'", size: "בינוני", traits: "ראיית חושך 18 מ', שושלת פיה, 2 מיומנויות לבחירה (+1 לשתי תכונות)." },
+      "ננס": { name: "ננס אבן", bonus: { str:0, dex:0, con:1, int:2, wis:0, cha:0 }, speed: "7.5 מ'", size: "קטן", traits: "ראיית חושך 18 מ', ערמומיות ננסית (יתרון בהצלות תבנ/חכמ/כרז נגד קסם)." }
+    };
+
+    const SRD51_CLASSES = {
+      'אשף': { hitDie: 6, avgDie: 4, saves: ['תבונה','חוכמה'], attackStat: 'int', spellStat: 'int', baseAc: (d,c,w) => 10 + d, feature: 'הטלת לחשים (תבונה), ספר לחשים, התאוששות מאגית.' },
+      'ברברי': { hitDie: 12, avgDie: 7, saves: ['כוח','חוסן'], attackStat: 'str', spellStat: null, baseAc: (d,c,w) => 10 + d + c, feature: 'זעם (+2 נזק, עמידות למוחץ/דוקר/חותך), מגננה ללא שריון (10+זרז+חוסן).' },
+      'דרואיד': { hitDie: 8, avgDie: 5, saves: ['תבונה','חוכמה'], attackStat: 'wis', spellStat: 'wis', baseAc: (d,c,w) => 12 + Math.min(2, d) + 2, feature: 'שפה דרואידית, הטלת לחשים (חוכמה), שריון קל/בינוני/מגן ללא מתכת.' },
+      'כוהן': { hitDie: 8, avgDie: 5, saves: ['חוכמה','כריזמה'], attackStat: 'str', spellStat: 'wis', baseAc: (d,c,w) => 14 + Math.min(2, d) + 2, feature: 'הטלת לחשים (חוכמה), תחום קודש.' },
+      'כושף': { hitDie: 6, avgDie: 4, saves: ['חוסן','כריזמה'], attackStat: 'cha', spellStat: 'cha', baseAc: (d,c,w) => 10 + d, feature: 'הטלת לחשים (כריזמה), מקור כושפות.' },
+      'לוחם': { hitDie: 10, avgDie: 6, saves: ['כוח','חוסן'], attackStat: 'str', spellStat: null, baseAc: (d,c,w) => 16, feature: 'כל שריון ומגנים, סגנון לחימה, התאוששות (1ק10 + דרגה).' },
+      'מכשף': { hitDie: 8, avgDie: 5, saves: ['חוכמה','כריזמה'], attackStat: 'cha', spellStat: 'cha', baseAc: (d,c,w) => 11 + d, feature: 'קסם ברית (כריזמה), פטרון מעבר לעולם.' },
+      'נוכל': { hitDie: 8, avgDie: 5, saves: ['זריזות','תבונה'], attackStat: 'dex', spellStat: null, baseAc: (d,c,w) => 11 + d, feature: "מומחיות, התקפת פתע (1ק6 בדרגה 1), ז'רגון גנבים." },
+      'נזיר': { hitDie: 8, avgDie: 5, saves: ['כוח','זריזות'], attackStat: 'dex', spellStat: null, baseAc: (d,c,w) => 10 + d + w, feature: 'מגננה ללא שריון (10+זרז+חכמ), אומנויות לחימה (1ק4).' },
+      'סייר': { hitDie: 10, avgDie: 6, saves: ['כוח','זריזות'], attackStat: 'dex', spellStat: 'wis', baseAc: (d,c,w) => 14 + Math.min(2, d), feature: 'אויב מועדף, חוקר ארצות.' },
+      'פייטן': { hitDie: 8, avgDie: 5, saves: ['זריזות','כריזמה'], attackStat: 'cha', spellStat: 'cha', baseAc: (d,c,w) => 11 + d, feature: 'הטלת לחשים (כריזמה), השראה פייטנית (ק6).' },
+      'פלאדין': { hitDie: 10, avgDie: 6, saves: ['חוכמה','כריזמה'], attackStat: 'str', spellStat: 'cha', baseAc: (d,c,w) => 16, feature: 'חוש אלוהי, הנחת ידיים (5×דרגה).' }
+    };
+
+    const srdMod = (score) => Math.floor((score - 10) / 2);
+    const srdFmtMod = (m) => (m >= 0 ? `+${m}` : `${m}`);
+    const srdProfBonus = (level) => 2 + Math.floor((Math.max(1, Math.min(20, level)) - 1) / 4);
+    function srdRoll4d6DropLowest() {
+      const rolls = [randInt(1,6), randInt(1,6), randInt(1,6), randInt(1,6)].sort((a,b) => a - b);
+      return rolls[1] + rolls[2] + rolls[3];
+    }
+
+    // ===================== CHARACTER AVATARS (SVG PORTRAIT BADGES) =====================
+    function getClassAvatarSvg(heroClass) {
+      const themes = {
+        'לוחם': { bg1: '#7f1d1d', bg2: '#1e1b4b', fg: '#fbbf24', glyph: '⚔' },
+        'אשף': { bg1: '#1e3a8a', bg2: '#0f172a', fg: '#67e8f9', glyph: '✦' },
+        'ברברי': { bg1: '#991b1b', bg2: '#1c1917', fg: '#fca5a5', glyph: '🪓' },
+        'דרואיד': { bg1: '#14532d', bg2: '#0c4a6e', fg: '#86efac', glyph: '❦' },
+        'כוהן': { bg1: '#78350f', bg2: '#1f2937', fg: '#fde68a', glyph: '✚' },
+        'כושף': { bg1: '#581c87', bg2: '#0f172a', fg: '#e9d5ff', glyph: '✧' },
+        'מכשף': { bg1: '#3b0764', bg2: '#020617', fg: '#c084fc', glyph: '☽' },
+        'נוכל': { bg1: '#064e3b', bg2: '#090b12', fg: '#a7f3d0', glyph: '◈' },
+        'נזיר': { bg1: '#92400e', bg2: '#111827', fg: '#fcd34d', glyph: '☯' },
+        'סייר': { bg1: '#14532d', bg2: '#111827', fg: '#86efac', glyph: '➹' },
+        'פייטן': { bg1: '#831843', bg2: '#1e1b4b', fg: '#fbcfe8', glyph: '♪' },
+        'פלאדין': { bg1: '#713f12', bg2: '#1e293b', fg: '#fef08a', glyph: '✠' },
+        'קוסם': { bg1: '#1e3a8a', bg2: '#0f172a', fg: '#67e8f9', glyph: '✦' },
+        'קוסמת': { bg1: '#1e3a8a', bg2: '#0f172a', fg: '#67e8f9', glyph: '✦' }
+      };
+      const t = themes[heroClass] || { bg1: '#312e81', bg2: '#0f172a', fg: '#fcd34d', glyph: '◆' };
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${t.bg1}"/><stop offset="100%" stop-color="${t.bg2}"/></linearGradient></defs><rect width="64" height="64" rx="32" fill="url(#g)"/><circle cx="32" cy="32" r="29" fill="none" stroke="${t.fg}" stroke-opacity="0.65" stroke-width="2"/><text x="32" y="42" text-anchor="middle" font-size="28" fill="${t.fg}">${t.glyph}</text></svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
 
     // ===================== EDITABLE STORYTELLING PRINCIPLES & LEARNING ENGINE =====================
     const DEFAULT_STORYTELLING_PRINCIPLES = {
@@ -1403,7 +1572,8 @@
       potions: 2,
       enemy: null,
       messages: [],
-      realChoiceMade: false
+      realChoiceMade: false,
+      deathSaves: { ok: 0, fail: 0 }
     };
 
     // ===================== HELPERS =====================
@@ -1651,7 +1821,74 @@
       copyTextSafe(txt);
     });
 
-    // ===================== AI DUNGEON MASTER BOT =====================
+    // ===================== AI DUNGEON MASTER BOT (SRD 5.1) =====================
+    function getHeroEffectiveStats() {
+      const raceKey = document.getElementById('heroRaceSelect')?.value || 'בן-אנוש';
+      const classKey = document.getElementById('heroClassSelect')?.value || 'לוחם';
+      const level = Math.max(1, Math.min(20, parseInt(document.getElementById('heroLevelInput')?.value || '1', 10) || 1));
+      const race = SRD51_RACES[raceKey] || SRD51_RACES['בן-אנוש'];
+      const cls = SRD51_CLASSES[classKey] || SRD51_CLASSES['לוחם'];
+      const raw = {
+        str: Math.max(3, Math.min(20, parseInt(document.getElementById('statStr')?.value || '10', 10) || 10)),
+        dex: Math.max(3, Math.min(20, parseInt(document.getElementById('statDex')?.value || '10', 10) || 10)),
+        con: Math.max(3, Math.min(20, parseInt(document.getElementById('statCon')?.value || '10', 10) || 10)),
+        int: Math.max(3, Math.min(20, parseInt(document.getElementById('statInt')?.value || '10', 10) || 10)),
+        wis: Math.max(3, Math.min(20, parseInt(document.getElementById('statWis')?.value || '10', 10) || 10)),
+        cha: Math.max(3, Math.min(20, parseInt(document.getElementById('statCha')?.value || '10', 10) || 10))
+      };
+      const eff = {
+        str: Math.min(20, raw.str + (race.bonus.str || 0)),
+        dex: Math.min(20, raw.dex + (race.bonus.dex || 0)),
+        con: Math.min(20, raw.con + (race.bonus.con || 0)),
+        int: Math.min(20, raw.int + (race.bonus.int || 0)),
+        wis: Math.min(20, raw.wis + (race.bonus.wis || 0)),
+        cha: Math.min(20, raw.cha + (race.bonus.cha || 0))
+      };
+      const mods = {
+        str: srdMod(eff.str), dex: srdMod(eff.dex), con: srdMod(eff.con),
+        int: srdMod(eff.int), wis: srdMod(eff.wis), cha: srdMod(eff.cha)
+      };
+      const prof = srdProfBonus(level);
+      const hpExtra = race.hpPerLevel || 0;
+      const maxHp = Math.max(1, cls.hitDie + mods.con + hpExtra + (level - 1) * (cls.avgDie + mods.con + hpExtra));
+      const ac = cls.baseAc(mods.dex, mods.con, mods.wis);
+      const spellDc = cls.spellStat ? (8 + prof + mods[cls.spellStat]) : null;
+      return { raceKey, classKey, race, cls, level, raw, eff, mods, prof, maxHp, ac, spellDc };
+    }
+
+    function syncSrdCharacterSheet(resetHp = false) {
+      const s = getHeroEffectiveStats();
+      botState.level = s.level;
+      botState.maxHp = s.maxHp;
+      botState.ac = s.ac;
+      if (resetHp || botState.hp > botState.maxHp) botState.hp = botState.maxHp;
+      [['Str','str'],['Dex','dex'],['Con','con'],['Int','int'],['Wis','wis'],['Cha','cha']].forEach(([cap, k]) => {
+        const el = document.getElementById('mod' + cap);
+        if (el) el.textContent = `${s.eff[k]} (${srdFmtMod(s.mods[k])})`;
+      });
+      const profEl = document.getElementById('heroProfBonus');
+      if (profEl) profEl.textContent = srdFmtMod(s.prof);
+      const spdEl = document.getElementById('heroSpeed');
+      if (spdEl) spdEl.textContent = s.race.speed;
+      const szEl = document.getElementById('heroSize');
+      if (szEl) szEl.textContent = s.race.size;
+      const spWrap = document.getElementById('heroSpellDcWrap');
+      const spEl = document.getElementById('heroSpellDc');
+      if (spWrap && spEl) {
+        if (s.spellDc !== null) {
+          spWrap.classList.remove('hidden');
+          spEl.textContent = s.spellDc;
+        } else {
+          spWrap.classList.add('hidden');
+        }
+      }
+      const traitsEl = document.getElementById('heroSrdTraits');
+      if (traitsEl) {
+        traitsEl.innerHTML = `<strong class="text-amber-300">${s.race.name}:</strong> ${s.race.traits}<br><strong class="text-sky-300">${s.classKey} (הצלות: ${s.cls.saves.join(', ')}):</strong> ${s.cls.feature}`;
+      }
+      updateHeroSheetUI();
+    }
+
     function updateHeroSheetUI() {
       document.getElementById('heroLevel').textContent = botState.level;
       document.getElementById('heroHp').textContent = botState.hp;
@@ -1793,12 +2030,15 @@
 
     function startBotWithQuest(q) {
       currentQuest = q;
+      const srdStart = getHeroEffectiveStats();
       botState.stage = 1;
-      botState.hp = 32;
-      botState.maxHp = 32;
+      botState.level = srdStart.level;
+      botState.maxHp = srdStart.maxHp;
+      botState.hp = srdStart.maxHp;
+      botState.ac = srdStart.ac;
+      botState.deathSaves = { ok: 0, fail: 0 };
       botState.gold = 45;
       botState.xp = 0;
-      botState.level = 1;
       botState.potions = 2;
       botState.inventory = ['שיקוי ריפוי (x2)', 'לפיד שעווה', 'חבל קנבוס', 'מפה קרועה'];
       botState.droppedItems = [];
@@ -1846,10 +2086,36 @@
       const lower = text.toLowerCase();
       const d20 = randInt(1, 20);
       trackPlayerStyleFromText(text);
+      const srd = getHeroEffectiveStats();
       const injuryPenalty = STORYTELLING_PRINCIPLES.toggles?.injuries ? botState.conditions.reduce((sum, c) => sum + c.penalty, 0) : 0;
-      const bonus = 3 + injuryPenalty;
+      const statBonus = srd.mods[srd.cls.attackStat] || 0;
+      const bonus = statBonus + srd.prof + injuryPenalty;
       const total = d20 + bonus;
       const penaltyNote = injuryPenalty < 0 ? ` (כולל ${injuryPenalty} עקב פציעה מצטברת)` : '';
+
+      // Official SRD 5.1 Death Saving Throws when HP === 0
+      if (botState.hp <= 0 && !(lower.includes('שיקוי') || lower.includes('ריפוי') || lower.includes('רפא'))) {
+        if (d20 === 20) {
+          botState.hp = 1;
+          botState.deathSaves = { ok: 0, fail: 0 };
+          updateHeroSheetUI();
+          appendChatMessage('dm', `<strong>הצלת מוות (20 טבעי!):</strong> התאוששת ברגע האחרון וחזרת להכרה עם <strong>1 נק"פ</strong>!`, { label: '20 טבעי — חזרה ל-1 HP', good: true });
+          return;
+        }
+        if (d20 === 1) botState.deathSaves.fail += 2;
+        else if (d20 >= 10) botState.deathSaves.ok += 1;
+        else botState.deathSaves.fail += 1;
+        if (botState.deathSaves.ok >= 3) {
+          botState.deathSaves = { ok: 0, fail: 0 };
+          appendChatMessage('dm', `<strong>הצלת מוות:</strong> צברת 3 הצלחות והדמות <strong>יציבה</strong> (0 נק"פ, אך אינה גוססת עוד).`, { label: `d20=${d20} — יציב!`, good: true });
+        } else if (botState.deathSaves.fail >= 3) {
+          appendChatMessage('dm', `<strong>מוות (SRD 5.1):</strong> צברת 3 כישלונות בהצלות מוות. הגיבור נפל בקרב — לחץ "אפס משחק" כדי להתחיל דמות חדשה.`, { label: `d20=${d20} — 3 כישלונות`, good: false });
+        } else {
+          appendChatMessage('dm', `<strong>הצלת מוות (SRD 5.1):</strong> גלגלת ${d20}. מצב נוכחי: ${botState.deathSaves.ok}/3 הצלחות, ${botState.deathSaves.fail}/3 כישלונות.`, { label: `הצלת מוות: d20=${d20}`, good: d20 >= 10 });
+        }
+        updateHeroSheetUI();
+        return;
+      }
 
       // Object tracking: if player asks to pick up a dropped item
       if ((lower.includes('מרים') || lower.includes('אוסף') || lower.includes('מחזיר')) && botState.droppedItems.length > 0) {
@@ -1863,9 +2129,10 @@
       // Potion action
       if (lower.includes('שיקוי') || lower.includes('ריפוי') || lower.includes('רפא') || lower.includes('נח')) {
         if (botState.potions > 0) {
-          const heal = randInt(6, 12);
+          const heal = randInt(1, 4) + randInt(1, 4) + 2; // SRD 5.1: 2ק4 + 2
           botState.potions -= 1;
           botState.hp = Math.min(botState.maxHp, botState.hp + heal);
+          if (botState.hp > 0) botState.deathSaves = { ok: 0, fail: 0 };
           botState.inventory = botState.inventory.map((i) =>
             i.startsWith('שיקוי ריפוי') ? `שיקוי ריפוי (x${botState.potions})` : i
           );
@@ -1874,7 +2141,7 @@
           }
           playTone('magic');
           updateHeroSheetUI();
-          appendChatMessage('dm', `שתית לגימה מרה-מתוקה משיקוי הריפוי. חום נעים מתפשט בגופך ואתה מחזיר <strong>${heal} נקודות פגיעה</strong>!`, { label: `ריפוי +${heal} HP`, good: true });
+          appendChatMessage('dm', `שתית שיקוי ריפוי (נוסחת SRD 5.1: <strong>2ק4 + 2</strong>). החזרת <strong>${heal} נקודות פגיעה</strong>!`, { label: `ריפוי (2ק4+2): +${heal} HP`, good: true });
           return;
         }
       }
@@ -1924,7 +2191,7 @@
             }
           } else {
             const enemyDmg = randInt(3, 8);
-            botState.hp = Math.max(1, botState.hp - enemyDmg);
+            botState.hp = Math.max(0, botState.hp - enemyDmg);
             updateHeroSheetUI();
             appendChatMessage(
               'dm',
@@ -1936,7 +2203,7 @@
           }
         } else {
           const enemyDmg = randInt(4, 9);
-          botState.hp = Math.max(1, botState.hp - enemyDmg);
+          botState.hp = Math.max(0, botState.hp - enemyDmg);
           updateHeroSheetUI();
           appendChatMessage(
             'dm',
@@ -2051,6 +2318,23 @@
       playTone(r === 20 ? 'crit' : 'dice');
       handlePlayerAction(`אני מגלגל קוביית גורל (d20) ויצא לי ${r}!`);
     });
+
+    ['heroRaceSelect', 'heroClassSelect', 'heroAlignmentSelect', 'heroLevelInput', 'statStr', 'statDex', 'statCon', 'statInt', 'statWis', 'statCha'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', () => syncSrdCharacterSheet(true));
+    });
+    const rollStatsBtn = document.getElementById('rollSrdStatsBtn');
+    if (rollStatsBtn) {
+      rollStatsBtn.addEventListener('click', () => {
+        ['statStr','statDex','statCon','statInt','statWis','statCha'].forEach((id) => {
+          document.getElementById(id).value = srdRoll4d6DropLowest();
+        });
+        playTone('dice');
+        syncSrdCharacterSheet(true);
+        showToast('גלגלת 6 תכונות לפי שיטת 4ק6 והשלכת הנמוך (SRD 5.1)!');
+      });
+    }
+    syncSrdCharacterSheet(true);
 
     // ===================== DICE ARENA & FORGE =====================
     function rollPolyDie(sides) {
@@ -2305,15 +2589,37 @@
         { section: 'anti_repetition', key: 'unified_direction', title: 'גיוון: מטרת-על אחידה' }
       ];
 
+      const canEdit = isAuthorizedEditor();
+      const lockNotice = document.getElementById('editorLockNotice');
+      const lockText = document.getElementById('editorLockText');
+      if (lockNotice) {
+        lockNotice.classList.toggle('hidden', canEdit);
+        if (lockText) {
+          lockText.textContent = ADMIN_EDITOR_EMAIL
+            ? `מצב צפייה בלבד: רק העורך המורשה (${ADMIN_EDITOR_EMAIL}) יכול לשנות את הגדרות האתר ועקרונות הבוט.`
+            : 'טרם הוגדר אימייל עורך ראשי בקוד האתר — העריכה נעולה עד להגדרת כתובת האימייל של העורך.';
+        }
+      }
+
       document.getElementById('adminRulesFormFields').innerHTML = fields.map((f) => `
         <div>
           <label class="mb-1 block text-xs font-semibold text-amber-200">${f.title}</label>
-          <textarea data-sec="${f.section}" data-key="${f.key}" rows="2" class="admin-rule-input w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none">${STORYTELLING_PRINCIPLES[f.section][f.key]}</textarea>
+          <textarea ${canEdit ? '' : 'disabled'} data-sec="${f.section}" data-key="${f.key}" rows="2" class="admin-rule-input w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60">${STORYTELLING_PRINCIPLES[f.section][f.key]}</textarea>
         </div>
       `).join('');
+
+      ['saveAdminRulesBtn', 'resetAdminDefaultsBtn', 'resetLearningBtn', 'saveGoogleClientIdBtn', 'toggleInjuries', 'toggleObjectTracking', 'toggleAutoAdapt'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.disabled = !canEdit;
+          el.classList.toggle('opacity-50', !canEdit);
+          el.classList.toggle('cursor-not-allowed', !canEdit);
+        }
+      });
     }
 
     document.getElementById('saveAdminRulesBtn')?.addEventListener('click', () => {
+      if (!isAuthorizedEditor()) { showToast('אין הרשאת עריכה — רק עורך האתר יכול לשמור שינויים'); return; }
       document.querySelectorAll('.admin-rule-input').forEach((ta) => {
         STORYTELLING_PRINCIPLES[ta.dataset.sec][ta.dataset.key] = ta.value.trim();
       });
@@ -2427,6 +2733,7 @@
         id: 'me',
         name,
         heroClass,
+        avatar: getClassAvatarSvg(heroClass),
         hp: botState.hp,
         maxHp: botState.maxHp,
         isHost: mpState.isHost,
@@ -2460,7 +2767,10 @@
       list.innerHTML = members.map((m) => `
         <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/75 px-3.5 py-2.5">
           <div class="flex items-center gap-2.5">
-            <span class="h-2.5 w-2.5 rounded-full ${m.online ? 'bg-emerald-400' : 'bg-slate-500'}"></span>
+            <div class="relative shrink-0">
+              <img src="${m.avatar || getClassAvatarSvg(m.heroClass)}" alt="${m.name}" class="h-10 w-10 rounded-full border border-amber-400/50 object-cover shadow" />
+              <span class="absolute bottom-0 left-0 h-2.5 w-2.5 rounded-full border border-slate-950 ${m.online ? 'bg-emerald-400' : 'bg-slate-500'}"></span>
+            </div>
             <div>
               <div class="flex items-center gap-1.5 text-sm font-bold text-white">
                 ${m.name}
@@ -2474,23 +2784,31 @@
       `).join('');
     }
 
-    function addPartyMessage(author, text, kind = 'chat') {
+    function findMemberAvatar(authorName) {
+      const me = getMyMemberObj();
+      if (authorName === me.name) return me.avatar;
+      const found = mpState.members.find((m) => m.name === authorName);
+      return found ? (found.avatar || getClassAvatarSvg(found.heroClass)) : getClassAvatarSvg('לוחם');
+    }
+
+    function addPartyMessage(author, text, kind = 'chat', avatarUrl = null) {
       const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
-      mpState.feed.push({ author, text, kind, time });
+      const avatar = avatarUrl || (kind === 'system' ? null : findMemberAvatar(author));
+      mpState.feed.push({ author, text, kind, time, avatar });
       const box = document.getElementById('partyChatFeed');
       const el = document.createElement('div');
       if (kind === 'system') {
         el.className = 'rounded-lg border border-indigo-500/25 bg-indigo-500/10 px-3 py-1.5 text-center text-xs text-indigo-200';
         el.textContent = text;
       } else if (kind === 'roll') {
-        el.className = 'rounded-xl border border-amber-500/35 bg-amber-500/12 px-3.5 py-2 text-xs text-amber-100';
-        el.innerHTML = `<div class="flex items-center justify-between"><strong class="text-amber-300">🎲 ${author}</strong><span class="text-[10px] text-slate-400">${time}</span></div><div class="mt-0.5 font-semibold">${text}</div>`;
+        el.className = 'flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/12 px-3 py-2 text-xs text-amber-100';
+        el.innerHTML = `<img src="${avatar}" alt="${author}" class="h-8 w-8 shrink-0 rounded-full border border-amber-400/60 object-cover" /><div class="min-w-0 flex-1"><div class="flex items-center justify-between"><strong class="text-amber-300">🎲 ${author}</strong><span class="text-[10px] text-slate-400">${time}</span></div><div class="mt-0.5 font-semibold">${text}</div></div>`;
       } else if (kind === 'quest') {
-        el.className = 'rounded-xl border border-teal-500/35 bg-teal-500/12 px-3.5 py-2.5 text-xs text-teal-50';
-        el.innerHTML = `<div class="flex items-center justify-between"><strong class="text-teal-300">📜 ${author} שיתף הרפתקה</strong><span class="text-[10px] text-slate-400">${time}</span></div><div class="mt-1">${text}</div>`;
+        el.className = 'flex items-start gap-2.5 rounded-xl border border-teal-500/35 bg-teal-500/12 px-3 py-2.5 text-xs text-teal-50';
+        el.innerHTML = `<img src="${avatar}" alt="${author}" class="h-8 w-8 shrink-0 rounded-full border border-teal-400/60 object-cover" /><div class="min-w-0 flex-1"><div class="flex items-center justify-between"><strong class="text-teal-300">📜 ${author} שיתף הרפתקה</strong><span class="text-[10px] text-slate-400">${time}</span></div><div class="mt-1">${text}</div></div>`;
       } else {
-        el.className = 'rounded-xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-2 text-xs text-slate-100';
-        el.innerHTML = `<div class="flex items-center justify-between"><strong class="text-amber-200">${author}</strong><span class="text-[10px] text-slate-400">${time}</span></div><div class="mt-0.5 leading-relaxed">${text}</div>`;
+        el.className = 'flex items-start gap-2.5 rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-xs text-slate-100';
+        el.innerHTML = `<img src="${avatar}" alt="${author}" class="h-8 w-8 shrink-0 rounded-full border border-amber-400/40 object-cover" /><div class="min-w-0 flex-1"><div class="flex items-center justify-between"><strong class="text-amber-200">${author}</strong><span class="text-[10px] text-slate-400">${time}</span></div><div class="mt-0.5 leading-relaxed">${text}</div></div>`;
       }
       box.appendChild(el);
       box.scrollTop = box.scrollHeight;
@@ -2523,7 +2841,7 @@
         mpState.members = data.members.filter((m) => m.name !== myName);
         renderPartyRoster();
       } else if (data.type === 'msg') {
-        addPartyMessage(data.author, data.text, data.kind || 'chat');
+        addPartyMessage(data.author, data.text, data.kind || 'chat', data.avatar || null);
         if (mpState.isHost) {
           mpState.connections.forEach((c) => {
             if (c !== conn && c.open) {
@@ -2680,14 +2998,14 @@
       const text = `גלגול קוביית גורל (d20): ${r}${r === 20 ? ' — ✨ פגיעה קריטית!' : r === 1 ? ' — 💀 כשלון קריטי!' : ''}`;
       playTone(r === 20 ? 'crit' : 'dice');
       addPartyMessage(me, text, 'roll');
-      broadcastPartyPayload({ type: 'msg', author: me, text, kind: 'roll' });
+      broadcastPartyPayload({ type: 'msg', author: me, text, kind: 'roll', avatar: getMyMemberObj().avatar });
     });
 
     document.getElementById('shareCurrentQuestBtn').addEventListener('click', () => {
       const me = getMyMemberObj().name;
       const text = `<strong>${currentQuest.title}</strong> (${currentQuest.genreLabel} • ${currentQuest.tierText})<br>${currentQuest.hook}`;
       addPartyMessage(me, text, 'quest');
-      broadcastPartyPayload({ type: 'msg', author: me, text, kind: 'quest' });
+      broadcastPartyPayload({ type: 'msg', author: me, text, kind: 'quest', avatar: getMyMemberObj().avatar });
       showToast('ההרפתקה שותפה עם החבורה!');
     });
 
@@ -2699,7 +3017,7 @@
       input.value = '';
       const me = getMyMemberObj().name;
       addPartyMessage(me, txt, 'chat');
-      broadcastPartyPayload({ type: 'msg', author: me, text: txt, kind: 'chat' });
+      broadcastPartyPayload({ type: 'msg', author: me, text: txt, kind: 'chat', avatar: getMyMemberObj().avatar });
     });
 
     // ===================== AUTH & GOOGLE SIGN-IN CONTROLLER =====================
@@ -2708,9 +3026,14 @@
     function updateAuthUI() {
       const btnLabel = document.getElementById('authBtnLabel');
       const badge = document.getElementById('vaultStatusBadge');
+      const closeBtn = document.getElementById('closeAuthModalBtn');
       const s1 = document.getElementById('authStep1');
       const s2 = document.getElementById('authStep2');
       const s3 = document.getElementById('authStep3');
+
+      if (closeBtn) {
+        closeBtn.classList.toggle('hidden', !vaultCrypto.isUnlocked());
+      }
 
       if (vaultCrypto.isUnlocked()) {
         btnLabel.textContent = (vaultCrypto.userEmail || 'מחובר').split('@')[0];
@@ -2772,6 +3095,10 @@
 
     document.getElementById('openAuthBtn')?.addEventListener('click', openAuthModal);
     document.getElementById('closeAuthModalBtn')?.addEventListener('click', () => {
+      if (!vaultCrypto.isUnlocked()) {
+        showToast('חובה להתחבר עם Google ולבחור סיסמה כדי להיכנס לאתר');
+        return;
+      }
       const m = document.getElementById('authModal');
       m.classList.add('hidden');
       m.classList.remove('flex');
@@ -2835,6 +3162,9 @@
         const box = document.getElementById('cipherPreviewBox');
         if (box) box.textContent = JSON.stringify(testEnc);
         updateAuthUI();
+        const modal = document.getElementById('authModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
         playTone('magic');
         showToast('הסיסמה הוצפנה ב-PBKDF2 והכספת נפתחה בהצלחה! 🔒');
       } catch (e) {
@@ -2881,6 +3211,7 @@
       initEmbers();
       renderPartyRoster();
       addPartyMessage('מערכת', 'פתח חדר חדש או הצטרף לקוד של חבר כדי לשחק יחד בזמן אמת.', 'system');
+      openAuthModal();
       lucide.createIcons();
     });
   </script>
