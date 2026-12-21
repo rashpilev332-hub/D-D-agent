@@ -1180,7 +1180,7 @@
     // ===================== SITE EDITOR ACCESS CONTROL =====================
     // Set the authorized editor's email address here (exact lowercase match).
     // Leave empty until configured by the site owner.
-    const ADMIN_EDITOR_EMAIL = '';
+    const ADMIN_EDITOR_EMAIL = 'rashpilev332@gmail.com';
 
     function isAuthorizedEditor() {
       if (!ADMIN_EDITOR_EMAIL) return false;
@@ -1662,7 +1662,8 @@
         npcsMet: [],
         dmSecrets: ['הנבל השאיר רמז סמוי ביומן העתיק לפני תחילת ההרפתקה.']
       },
-      currentEffectIndex: 1
+      currentEffectIndex: 1,
+      chapter: 1
     };
 
     // ===================== 10 BALANCED STORY EFFECTS (DOC SECTION 8) =====================
@@ -1718,6 +1719,113 @@
     function rotateStoryEffect() {
       botState.currentEffectIndex = (botState.currentEffectIndex + 1) % STORY_EFFECTS.length;
       updateMemoryUI();
+    }
+
+    // ===================== FULL PERSISTENCE ENGINE (PER USER) =====================
+    function getFullStateKey() {
+      const em = (typeof vaultCrypto !== 'undefined' && vaultCrypto.userEmail)
+        ? vaultCrypto.userEmail.trim().toLowerCase()
+        : 'guest';
+      return `dnd_full_state_v1_${em}`;
+    }
+
+    function saveFullAppState() {
+      try {
+        const snapshot = {
+          hero: {
+            name: document.getElementById('heroNameInput')?.value || '',
+            race: document.getElementById('heroRaceSelect')?.value || 'בן-אנוש',
+            heroClass: document.getElementById('heroClassSelect')?.value || 'לוחם',
+            alignment: document.getElementById('heroAlignmentSelect')?.value || 'ניטראלי טוב',
+            level: document.getElementById('heroLevelInput')?.value || '1',
+            str: document.getElementById('statStr')?.value || '15',
+            dex: document.getElementById('statDex')?.value || '14',
+            con: document.getElementById('statCon')?.value || '13',
+            int: document.getElementById('statInt')?.value || '12',
+            wis: document.getElementById('statWis')?.value || '10',
+            cha: document.getElementById('statCha')?.value || '8'
+          },
+          botState: {
+            stage: botState.stage,
+            hp: botState.hp,
+            maxHp: botState.maxHp,
+            ac: botState.ac,
+            gold: botState.gold,
+            xp: botState.xp,
+            level: botState.level,
+            inventory: botState.inventory,
+            droppedItems: botState.droppedItems,
+            conditions: botState.conditions,
+            usedSceneTypes: botState.usedSceneTypes,
+            potions: botState.potions,
+            enemy: botState.enemy,
+            messages: (botState.messages || []).slice(-60),
+            realChoiceMade: botState.realChoiceMade,
+            deathSaves: botState.deathSaves,
+            memory: botState.memory,
+            currentEffectIndex: botState.currentEffectIndex,
+            chapter: botState.chapter || 1
+          },
+          prefs: {
+            glossary: document.getElementById('uiGlossaryMode')?.value || 'he',
+            dmMode: document.getElementById('roomDmModeSelect')?.value || 'ai',
+            largeText: document.body.classList.contains('a11y-large-text'),
+            reduceMotion: document.body.classList.contains('a11y-reduce-motion'),
+            highContrast: document.body.classList.contains('a11y-high-contrast')
+          },
+          questTitle: currentQuest?.title || ''
+        };
+        localStorage.setItem(getFullStateKey(), JSON.stringify(snapshot));
+      } catch (e) {}
+    }
+
+    function restoreFullAppState() {
+      let snap = null;
+      try {
+        snap = JSON.parse(localStorage.getItem(getFullStateKey()) || 'null');
+      } catch (e) { return false; }
+      if (!snap) return false;
+
+      if (snap.hero) {
+        const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== '') el.value = val; };
+        setVal('heroNameInput', snap.hero.name);
+        setVal('heroRaceSelect', snap.hero.race);
+        setVal('heroClassSelect', snap.hero.heroClass);
+        setVal('heroAlignmentSelect', snap.hero.alignment);
+        setVal('heroLevelInput', snap.hero.level);
+        setVal('statStr', snap.hero.str);
+        setVal('statDex', snap.hero.dex);
+        setVal('statCon', snap.hero.con);
+        setVal('statInt', snap.hero.int);
+        setVal('statWis', snap.hero.wis);
+        setVal('statCha', snap.hero.cha);
+      }
+
+      if (snap.prefs) {
+        const gEl = document.getElementById('uiGlossaryMode');
+        if (gEl && snap.prefs.glossary) gEl.value = snap.prefs.glossary;
+        const dEl = document.getElementById('roomDmModeSelect');
+        if (dEl && snap.prefs.dmMode) dEl.value = snap.prefs.dmMode;
+        document.body.classList.toggle('a11y-large-text', !!snap.prefs.largeText);
+        document.body.classList.toggle('a11y-reduce-motion', !!snap.prefs.reduceMotion);
+        document.body.classList.toggle('a11y-high-contrast', !!snap.prefs.highContrast);
+      }
+
+      if (snap.botState && Array.isArray(snap.botState.messages) && snap.botState.messages.length > 0) {
+        Object.assign(botState, snap.botState);
+        botState.messages = [];
+        const box = document.getElementById('chatMessages');
+        if (box) box.innerHTML = '';
+        snap.botState.messages.forEach((m) => {
+          appendChatMessage(m.sender, m.htmlText, m.rollMeta || null, true);
+        });
+        syncSrdCharacterSheet(false);
+        updateMemoryUI();
+        return true;
+      }
+      syncSrdCharacterSheet(false);
+      updateMemoryUI();
+      return false;
     }
 
     // ===================== HELPERS =====================
@@ -2084,7 +2192,7 @@
       }
     }
 
-    function appendChatMessage(sender, htmlText, rollMeta = null) {
+    function appendChatMessage(sender, htmlText, rollMeta = null, skipSave = false) {
       botState.messages.push({ sender, htmlText, rollMeta });
       const box = document.getElementById('chatMessages');
       const wrap = document.createElement('div');
@@ -2145,6 +2253,7 @@
       }
       lucide.createIcons();
       box.scrollTop = box.scrollHeight;
+      if (!skipSave) saveFullAppState();
     }
 
     function setQuickActions(actions) {
@@ -2209,8 +2318,9 @@
     }
 
     function handlePlayerAction(rawText) {
-      const text = rawText.trim();
-      if (!text) return;
+      let text = (rawText || '').trim();
+      const autoContinue = !text || /^(המשך|תמשיך|יאללה|קדימה|עוד|נו|אוקיי|סבבה|מה הלאה)[!.?]*$/.test(text);
+      if (!text) text = 'ממשיך בעלילה';
 
       const heroClass = document.getElementById('heroClassSelect').value;
       appendChatMessage('user', text);
@@ -2439,16 +2549,41 @@
           `<strong>שלב 5 — התחייה והחזרה עם השיקוי</strong> (סוג סצנה: הכרעה והשלכה)<br><br>שילמת מחיר פיזי וטקטי, אבל עמדת בלחץ בזכות התאמה ושיקול דעת ולא בזכות נס. חזרת אל אנשי העמק עם הוכחה חותכת והשפעה ממשית על גורל המקום: הבחירה שלך שינתה את מאזן הכוחות מול <strong>${currentQuest.villain.name}</strong> — ומה שהושג כרוך כעת באחריות להמשיך לשמור על השינוי.<br><br><em>בדיקת איכות סיפורית הושלמה: שינוי ממשי בדמות, השפעה על הסביבה, עקביות חפצים וגיוון שלבים.</em>`,
           { label: `הכרעה הושלמה • 5/5 שלבים`, good: true }
         );
-        setQuickActions(['צור לי הרפתקה חדשה לגמרי', 'אני נשאר לסקור את ההשלכות על העמק']);
+        setQuickActions(['המשך עלילה ◀', 'אני נשאר לסקור את ההשלכות על העמק', 'צור לי הרפתקה חדשה לגמרי']);
       } else {
-        appendChatMessage('dm', `המערכה הזו הושלמה על כל 5 שלביה ובהתאם לעקרונות הסיפור הנעולים. תוכל לפתוח את <strong>מחולל ההרפתקאות</strong> כדי ליצור פרק חדש!`);
-        setQuickActions(['צור לי הרפתקה חדשה לגמרי']);
+        // Auto-continue into a new connected chapter while preserving hero state & memory
+        botState.chapter = (botState.chapter || 1) + 1;
+        botState.stage = 1;
+        botState.enemy = null;
+        rotateStoryEffect();
+        const eff = STORY_EFFECTS[botState.currentEffectIndex % STORY_EFFECTS.length];
+        const hooks = [
+          `שמועה חדש מגיעה אל המחנה: חותם קדום נסדק במעמקי ${currentQuest.location} וחשף מנהרה שלא הופיעה במפה.`,
+          `שליח מותש מגיע עם פתק קרוע שמזכיר את מעשיך מהפרק הקודם — כוחותיו של ${currentQuest.villain.name} מתארגנים מחדש.`,
+          `לאחר רגע של שקט, אתה מבחין בתנועה לא שגרתית ליד הגשר הישן ובעקבות שמובילות אל סוד חדש.`,
+          `אחת מהחלטותיך מהפרק הקודם מתחילה להשפיע על תושבי האזור, ומציתה התפתחות שלא ציפית לה.`
+        ];
+        const nextHook = pick(hooks);
+        botState.memory.timeLabel = `פרק ${botState.chapter} • שלב 1`;
+        botState.usedSceneTypes.push(`פתיחת פרק ${botState.chapter}`);
+        updateHeroSheetUI();
+        updateMemoryUI();
+        appendChatMessage(
+          'dm',
+          `<strong>פרק ${botState.chapter} — העלילה ממשיכה!</strong> (אפקט: ${eff.name})<br><br>${nextHook}<br>מצב הגיבור, הציוד, הפציעות וההחלטות שלך ממשיכים איתך ישירות מהפרק הקודם.`,
+          { label: `מעבר אוטומטי לפרק ${botState.chapter}`, good: true }
+        );
+        setQuickActions([
+          'המשך עלילה ◀',
+          'אני בודק את הסימנים החדשים בשטח',
+          'אני שואל את התושבים מה השתנה'
+        ]);
       }
     }
 
     document.getElementById('chatForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      handlePlayerAction(document.getElementById('chatInput').value);
+      handlePlayerAction(document.getElementById('chatInput').value || 'ממשיך בעלילה');
     });
 
     document.getElementById('resetBotBtn').addEventListener('click', () => {
@@ -2472,7 +2607,7 @@
 
     ['heroRaceSelect', 'heroClassSelect', 'heroAlignmentSelect', 'heroLevelInput', 'statStr', 'statDex', 'statCon', 'statInt', 'statWis', 'statCha'].forEach((id) => {
       const el = document.getElementById(id);
-      if (el) el.addEventListener('change', () => syncSrdCharacterSheet(true));
+      if (el) el.addEventListener('change', () => { syncSrdCharacterSheet(true); saveFullAppState(); });
     });
     const rollStatsBtn = document.getElementById('rollSrdStatsBtn');
     if (rollStatsBtn) {
@@ -2485,14 +2620,14 @@
     if (randNameBtn) {
       randNameBtn.addEventListener('click', () => {
         const nextName = ensureUniqueUserHeroName(true);
-        showToast(`נוצר שם דמות חדש: ${nextName}`);
+        saveFullAppState(); showToast(`נוצר שם דמות חדש: ${nextName}`);
       });
     }
     const heroNameEl = document.getElementById('heroNameInput');
     if (heroNameEl) {
       heroNameEl.addEventListener('change', () => {
         const v = heroNameEl.value.trim();
-        if (v) { try { localStorage.setItem(getUsedHeroNameKey(), v); } catch (e) {} }
+        if (v) { try { localStorage.setItem(getUsedHeroNameKey(), v); } catch (e) {} saveFullAppState(); }
       });
     }
     ensureUniqueUserHeroName(false);
@@ -2522,20 +2657,20 @@
     });
 
     document.getElementById('uiGlossaryMode')?.addEventListener('change', () => {
-      showToast('תצוגת מונחי D&D עודכנה להודעות הבאות');
+      saveFullAppState(); showToast('תצוגת מונחי D&D עודכנה להודעות הבאות');
     });
     document.getElementById('roomDmModeSelect')?.addEventListener('change', (e) => {
       const label = e.target.value === 'human' ? 'שה"ם אנושי (מנהל חדר)' : 'שה"ם AI (אוטומטי)';
-      showToast(`מצב שה"ם לחדר נבחר: ${label}`);
+      saveFullAppState(); showToast(`מצב שה"ם לחדר נבחר: ${label}`);
     });
     document.getElementById('a11yFontBtn')?.addEventListener('click', () => {
-      document.body.classList.toggle('a11y-large-text');
+      document.body.classList.toggle('a11y-large-text'); saveFullAppState();
     });
     document.getElementById('a11yMotionBtn')?.addEventListener('click', () => {
-      document.body.classList.toggle('a11y-reduce-motion');
+      document.body.classList.toggle('a11y-reduce-motion'); saveFullAppState();
     });
     document.getElementById('a11yContrastBtn')?.addEventListener('click', () => {
-      document.body.classList.toggle('a11y-high-contrast');
+      document.body.classList.toggle('a11y-high-contrast'); saveFullAppState();
     });
         showToast('גלגלת 6 תכונות לפי שיטת 4ק6 והשלכת הנמוך (SRD 5.1)!');
       });
@@ -3259,6 +3394,7 @@
         s3.classList.remove('hidden');
         document.getElementById('signedInUserLabel').textContent = vaultCrypto.userEmail;
         ensureUniqueUserHeroName(false);
+        restoreFullAppState();
       } else {
         btnLabel.textContent = 'כניסה ואבטחה';
         if (badge) {
@@ -3419,7 +3555,7 @@
     window.addEventListener('load', () => {
       persistSaved();
       renderQuestCard(currentQuest);
-      startBotWithQuest(currentQuest);
+      if (!restoreFullAppState()) { startBotWithQuest(currentQuest); }
       forgeItem();
       forgeNpc();
       initEmbers();
