@@ -1037,6 +1037,21 @@
             <div class="mt-3 flex gap-2">
               <input id="googleClientIdInput" type="text" placeholder="xxxxx.apps.googleusercontent.com" class="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none" />
               <button id="saveGoogleClientIdBtn" class="arcane-btn rounded-lg px-3 py-2 text-xs font-semibold">שמור</button>
+          </div>
+          <div class="mt-4 rounded-xl border border-purple-500/30 bg-purple-950/20 p-3.5 text-xs">
+            <div class="mb-1.5 flex items-center justify-between gap-2">
+              <span class="font-bold text-purple-300">🤖 שליט מבוך AI אמיתי (Gemini)</span>
+              <span id="aiEngineStatusBadge" class="rounded-full border border-slate-600 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">מצב מקומי (מוכן לחיבור AI)</span>
+            </div>
+            <p class="mb-2 text-[11px] text-slate-300">מומלץ לייצור: כתובת שרת Proxy (Supabase Edge Function) כדי לשמור את המפתח מוסתר. לבדיקה אישית בדפדפן שלך בלבד ניתן להזין Gemini API Key (נשמר רק אצלך).</p>
+            <div class="grid gap-2 md:grid-cols-2">
+              <input id="aiProxyUrlInput" type="url" placeholder="https://wmhspbcrkyvlpjosbwnm.supabase.co/functions/v1/dm-story" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-[11px] text-white focus:border-purple-400 focus:outline-none" />
+              <input id="geminiApiKeyInput" type="password" placeholder="או Gemini API Key לבדיקה אישית בדפדפן" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-[11px] text-white focus:border-purple-400 focus:outline-none" />
+            </div>
+            <div class="mt-2 flex items-center justify-end gap-2">
+              <button id="clearAiConfigBtn" type="button" class="rounded-lg border border-slate-600 bg-slate-900 px-3 py-1 text-[11px] text-slate-300 hover:bg-slate-800">נקה</button>
+              <button id="saveAiConfigBtn" type="button" class="rounded-lg border border-purple-400/50 bg-purple-600/30 px-3 py-1 text-[11px] font-bold text-purple-100 hover:bg-purple-600/45">שמור חיבור AI</button>
+            </div>
             </div>
           </div>
 
@@ -1243,6 +1258,87 @@
           updated_at: new Date().toISOString()
         });
       } catch (e) {}
+    }
+
+    // ===================== REAL GEMINI AI STORYTELLER =====================
+    function getAiConfig() {
+      let proxyUrl = '';
+      let apiKey = '';
+      try {
+        proxyUrl = (localStorage.getItem('dnd_ai_proxy_url_v1') || '').trim();
+        apiKey = (localStorage.getItem('dnd_gemini_api_key_v1') || '').trim();
+      } catch (e) {}
+      return { proxyUrl, apiKey };
+    }
+
+    function refreshAiStatusBadge() {
+      const el = document.getElementById('aiEngineStatusBadge');
+      if (!el) return;
+      const { proxyUrl, apiKey } = getAiConfig();
+      if (proxyUrl) {
+        el.className = 'rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300';
+        el.textContent = 'AI מחובר (שרת מאובטח)';
+      } else if (apiKey) {
+        el.className = 'rounded-full border border-purple-400/40 bg-purple-500/20 px-2 py-0.5 text-[10px] font-bold text-purple-200';
+        el.textContent = 'AI מחובר (מפתח מקומי)';
+      } else {
+        el.className = 'rounded-full border border-slate-600 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300';
+        el.textContent = 'מצב מקומי (ללא API)';
+      }
+    }
+
+    async function generateAiDmReply(playerText, d20, bonus, total, penaltyNote) {
+      const { proxyUrl, apiKey } = getAiConfig();
+      if (!proxyUrl && !apiKey) return null;
+
+      const s = getHeroEffectiveStats();
+      const eff = STORY_EFFECTS[botState.currentEffectIndex % STORY_EFFECTS.length];
+      const recentChat = (botState.messages || []).slice(-8).map((m) => {
+        const plain = String(m.htmlText || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        return `${m.sender === 'user' ? 'שחקן' : 'שה"ם'}: ${plain.slice(0, 260)}`;
+      }).join('\n');
+
+      const systemPrompt = [
+        'אתה שליט מבוך (DM) יצירתי, חי ואיכותי של D&D 5e SRD 5.1 בעברית.',
+        'חוקי עלילה מחייבים: אל תקפוץ שלב בכל הודעה ואל תדפיס כותרות כמו "שלב 1" או "שלב 2"! מעגל 5 השלבים הוא רק מצפן פנימי ברקע.',
+        'כתוב עלילה סוחפת, מקורית ומגוונת עם אווירה חושית, דמויות (NPC) עם דיאלוג אמין, השלכות אמיתיות ורמזים הוגנים. תמיד תן המשך עלילה גם אם השחקן שלח משפט קצר.',
+        `הרפתקה פעילה: ${currentQuest?.title || 'מבצר אפר השמש'} | מיקום: ${currentQuest?.location || 'מבוך עתיק'} | נבל: ${currentQuest?.villain?.name || 'יריב מסתורי'}.`,
+        `דמות השחקן (SRD 5.1): ${document.getElementById('heroNameInput')?.value || 'הגיבור'}, ${s.race.name} ${s.classKey} דרגה ${s.level}, נק"פ ${botState.hp}/${botState.maxHp}, AC ${botState.ac}, תוסף שליטה +${s.prof}.`,
+        `ציוד: ${botState.inventory.join(', ')}. חפצים שנפלו: ${botState.droppedItems.join(', ') || 'אין'}. פציעות: ${botState.conditions.map((c) => c.name).join(', ') || 'אין'}.`,
+        `אפקט סיפורי לסצנה זו: ${eff.name} (${eff.desc}). החלטות אחרונות: ${botState.memory.decisions.slice(-4).join(' | ') || 'התחלה'}.`,
+        `תוצאת קובייה חישובית (אל תמציא מספר אחר!): d20=${d20}, תוסף=${bonus >= 0 ? '+'+bonus : bonus}, סה"כ=${total}${penaltyNote}.`,
+        'החזר 2–3 פסקאות קצרות וזורמות בעברית (בלי כוכביות מיותרות ובלי כותרות שלב), וסיים בשאלה פתוחה קצרה לשחקן.'
+      ].join('\n');
+
+      const userPrompt = `היסטוריה אחרונה:\n${recentChat}\n\nפעולת השחקן עכשיו: ${playerText}`;
+
+      try {
+        if (proxyUrl) {
+          const resp = await fetch(proxyUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ systemPrompt, userPrompt })
+          });
+          if (!resp.ok) return null;
+          const data = await resp.json();
+          return data?.text || data?.reply || null;
+        }
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+            generationConfig: { temperature: 0.9, maxOutputTokens: 450 }
+          })
+        });
+        if (!resp.ok) return null;
+        const data = await resp.json();
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+      } catch (e) {
+        return null;
+      }
     }
 
     function isAuthorizedEditor() {
@@ -1726,7 +1822,10 @@
         dmSecrets: ['הנבל השאיר רמז סמוי ביומן העתיק לפני תחילת ההרפתקה.']
       },
       currentEffectIndex: 1,
-      chapter: 1
+      chapter: 1,
+      scenesInStage: 0,
+      narrativeCount: 0,
+      lastIntent: ""
     };
 
     // ===================== 10 BALANCED STORY EFFECTS (DOC SECTION 8) =====================
@@ -1783,6 +1882,35 @@
       botState.currentEffectIndex = (botState.currentEffectIndex + 1) % STORY_EFFECTS.length;
       updateMemoryUI();
     loadAppSettingsFromCloud();
+    try {
+      const pEl = document.getElementById('aiProxyUrlInput');
+      const kEl = document.getElementById('geminiApiKeyInput');
+      if (pEl) pEl.value = localStorage.getItem('dnd_ai_proxy_url_v1') || '';
+      if (kEl) kEl.value = localStorage.getItem('dnd_gemini_api_key_v1') || '';
+    } catch (e) {}
+    refreshAiStatusBadge();
+    document.getElementById('saveAiConfigBtn')?.addEventListener('click', () => {
+      const pVal = (document.getElementById('aiProxyUrlInput')?.value || '').trim();
+      const kVal = (document.getElementById('geminiApiKeyInput')?.value || '').trim();
+      try {
+        localStorage.setItem('dnd_ai_proxy_url_v1', pVal);
+        localStorage.setItem('dnd_gemini_api_key_v1', kVal);
+      } catch (e) {}
+      refreshAiStatusBadge();
+      showToast(pVal || kVal ? 'שליט המבוך AI (Gemini) חובר בהצלחה! 🤖' : 'חיבור AI נוקה — חזר למצב מקומי');
+    });
+    document.getElementById('clearAiConfigBtn')?.addEventListener('click', () => {
+      try {
+        localStorage.removeItem('dnd_ai_proxy_url_v1');
+        localStorage.removeItem('dnd_gemini_api_key_v1');
+      } catch (e) {}
+      const pEl = document.getElementById('aiProxyUrlInput');
+      const kEl = document.getElementById('geminiApiKeyInput');
+      if (pEl) pEl.value = '';
+      if (kEl) kEl.value = '';
+      refreshAiStatusBadge();
+      showToast('חיבור AI הוסר');
+    });
     }
 
     // ===================== FULL PERSISTENCE ENGINE (PER USER) =====================
@@ -2573,47 +2701,68 @@
         return;
       }
 
-      if (botState.stage === 1) {
-        botState.stage = 2;
-        botState.usedSceneTypes.push('מידע ושמועה');
-        if (total < 11 && STORYTELLING_PRINCIPLES.toggles?.injuries) {
-          botState.conditions.push({ name: 'נקע בכתף מהחיכוך', penalty: -1 });
-          if (STORYTELLING_PRINCIPLES.toggles?.objectTracking && botState.inventory.includes('לפיד שעווה')) {
-            botState.inventory = botState.inventory.filter((i) => i !== 'לפיד שעווה');
-            botState.droppedItems.push('לפיד שעווה (נפל בכניסה)');
-          }
+      // Rich, imaginative reactive DM storytelling (the 5-stage circle stays in the background as a high-level compass!)
+      botState.scenesInStage = (botState.scenesInStage || 0) + 1;
+      botState.narrativeCount = (botState.narrativeCount || 0) + 1;
+      const effNow = STORY_EFFECTS[botState.currentEffectIndex % STORY_EFFECTS.length];
+      const loc = currentQuest?.location || 'המבוך העתיק';
+      const vil = currentQuest?.villain?.name || 'היריב המסתורי';
+
+      const sensoryOpeners = [
+        `רוח קרה נושבת דרך סדק בתקרת האבן ונושאת איתה ריח של שעווה שרופה וטחב לח.`,
+        `אור עמום מרצד על הקירות ומטיל צללים ארוכים שנדמה שהם זזים מעט מהר מדי.`,
+        `הד של טיפות מים נופלות במקום רחוק נקטע לרגע בשריקה דקה שמגיעה ממעמקי המסדרון.`,
+        `על הרצפה פזורים שברי חרס, עקבות אפר טריים וסמל חרוט שנראה כאילו נמחק בחיפזון.`,
+        `ריח של מתכת חמה ואבן רטובה עולה מהפתח שלפניך; האוויר נעשה סמיך ושקט יותר.`
+      ];
+      const npcMoments = [
+        `מן הצללים יוצא סוחר דרכים מבוהל שמוחזק בידו צרור מפתחות חלוד: "אל תאמינו לשקט כאן," הוא לוחש, "השומרים של ${vil} התחלפו לפני שעה."`,
+        `אישה מבוגרת עטופת גלימה אפורה מרימה מבט מעל ספר פתוח: "חיפשתי את הסימנים האלה שנים. אם אתה מתכוון להמשיך, תצטרך להחליט מה אתה מוכן לאבד בדרך."`,
+        `שומר פצוע נשען על קיר האבן ומנסה לקשור תחבושת ביד רועדת: "הם השאירו משהו בפנים. שמענו את זה זז מאחורי הדלת הצדדית."`,
+        `נערה צעירה עם לפיד דועך מצביעה על חריץ צר בקיר: "יש דרך עוקפת מתחת לקשת. אף אחד מהאנשים של ${vil} לא בודק שם."`
+      ];
+
+      let sceneBody = '';
+      let rollLabel = `בדיקת פעולה: d20=${d20}+${bonus}=${total}${penaltyNote}`;
+      let goodRoll = total >= 12;
+
+      const isTalk = /(מדבר|שואל|מתשאל|לוח|פונה|אומר|מסביר|מבקש|משכנע|מרגיע|מאיים)/.test(lower);
+      const isSearch = /(בוחן|בודק|מחפש|חוקר|קורא|מסתכל|רואה|מקשיב|מריח|סורק|רמז)/.test(lower);
+      const isMagic = /(קסם|לחש|כישוף|מטה|אנרגיה|חוש|רוני|אותיות|מרפא)/.test(lower);
+      const isStealth = /(מתגנב|שקט|מחסה|מסתתר|עוקף|מטפס|קופץ|פותח|מנעול|מלכודת)/.test(lower);
+      const isFightPrep = /(תוקף|מסתער|שולף|חרב|קשת|מסתער|מכה|נלחם|בוס)/.test(lower);
+
+      if (isTalk) {
+        sceneBody = `${pick(sensoryOpeners)}<br><br>${pick(npcMoments)}<br><br>` +
+          (total >= 13
+            ? `הטון המאופק שלך שובר את החשדנות. הדמות מוסרת לך פרט אמיתי שלא ידעת קודם: <strong>מעבר סמוי ב${loc} נפתח רק כשמכבים את אחד הלפידים שליד הקיר הצפוני</strong> — ומזהירה שמישהו עוקב אחרי הכניסה.`
+            : `הדמות עוצרת באמצע המשפט, מביטה מעבר לכתפך ולוחשת במהירות: "לא כאן. מדברים יותר מדי — האוזניים של ${vil} קרובות." לפני שתספיק לענות, היא נעלמת מאחורי הפינה ומשאירה פתק מקופל על האבן.`);
+        rollLabel = `בדיקת שכנוע/תקשורת (DC 13): ${d20}+${bonus}=${total}${penaltyNote}`;
+        goodRoll = total >= 13;
+      } else if (isSearch) {
+        sceneBody = `${pick(sensoryOpeners)}<br><br>התקרבת ובדקת היטב את מה שהשחקן ציין ("<em>${text.slice(0, 60)}</em>").<br>` +
+          (total >= 12
+            ? `מתחת לשכבת האבק מתגלה פרט שהיה קל לפספס: <strong>חריטה טרייה שמצביעה על המטרה האמיתית של ${vil}</strong>, ולצידה <strong>שריד קטן של חומר אלכימי</strong> שמוכיח שמישהו עבר כאן ממש לפניך.`
+            : `החושך ורחש הרקע מקשים למקד מבט. אתה מזהה שמשהו הוזז לאחרונה — יש סימני גרירה טריים בכיוון עומק ${loc} — אבל הפרט המכריע עדיין חומק ממך.`);
+        rollLabel = `בדיקת חקירה/הבחנה (DC 12): ${d20}+${bonus}=${total}${penaltyNote}`;
+      } else if (isMagic) {
+        sceneBody = `${pick(sensoryOpeners)}<br><br>כאשר ריכזת את המאמץ הקסום סביב <em>"${text.slice(0, 50)}"</em>, זרם דק וקפוא עבר בקצות האצבעות שלך.<br>` +
+          (total >= 12
+            ? `האותיות החרוטות באבן זוהרות לרגע בכחול חיוור ומגיבות לנוכחותך: התחושה היא שהכישוף ששורר ב${loc} אינו עתיק כמו שחשבת — <strong>מישהו מתחזק אותו באופן פעיל</strong>, וקישור קטן שלו מתמשך פנימה.`
+            : `הקסם של המקום מתנגד לך בלחץ עמום שמכביד על המצח. האור מהבהב וכבה בפתאומיות, ומשאיר אותך עם תחושה ברורה שמשהו בפנים "הרגיש" שניסית לגעת בו.`);
+        rollLabel = `בדיקת מאגיה (DC 12): ${d20}+${bonus}=${total}${penaltyNote}`;
+      } else if (isStealth) {
+        sceneBody = `${pick(sensoryOpeners)}<br><br>נעת במחשבה צעד אחר צעד, מנצל את הצללים והמבנה של ${loc}.<br>` +
+          (total >= 12
+            ? `התנועה שלך כמעט חרישית. אתה עובר מאחורי עמוד אבן ומבחין מרחוק בשני שומרים שמתווכחים בקול שקט על פקודה חדשה שקיבלו מ${vil} — עמדת התצפית הזאת נותנת לך יתרון מלא לפני שירגישו בך.`
+            : `אבן קטנה מחליקה מתחת לנעל ומתגלגלת בהד חד לאורך המסדרון. הצללים בקצה האולם עוצרים לרגע — שקט מתוח נופל על כל החדר, וברור שמשהו הקשיב.`);
+        rollLabel = `בדיקת התגנבות/זריזות (DC 12): ${d20}+${bonus}=${total}${penaltyNote}`;
+        if (total < 10 && STORYTELLING_PRINCIPLES.toggles?.injuries && botState.conditions.length < 2) {
+          botState.conditions.push({ name: 'שריטה ומאמץ מהנפילה', penalty: -1 });
         }
-        updateHeroSheetUI();
-        appendChatMessage(
-          'dm',
-          `<strong>שלב 2 — סירוב לקריאה ומפגש עם המנטור</strong> (סוג סצנה: מידע ושמועה)<br><br>` +
-          (total >= 11
-            ? `שמרת על איפוק וניצלת את השטח כדי לשמוע גרסה מאומתת מדמות מנוסה שהכירה את <strong>${currentQuest.villain.name}</strong> לפני האסון. היא מזהירה: אין כאן ניסים — רק משמעת טקטית וויתור על אגו.`
-            : `החיפזון גבה מחיר אמיתי: נפלת על אבן רטובה, ספגת <strong>נקע בכתף (-1 לגלגולים)</strong> ו<strong>לפיד השעווה</strong> נשמט ונשאר מאחור בכניסה. מנטור זקן חובש אותך בשקט ומסביר שלא תוכל להצליח לבד בלי תוכנית.`),
-          { label: `בדיקת שטח/שיקול דעת: ${d20}+${bonus}=${total}${penaltyNote}`, good: total >= 11 }
-        );
-        setQuickActions([
-          'אני מאמץ את העצה ומתכנן מעבר דרך הסדנה',
-          botState.droppedItems.length ? 'אני מרים את לפיד השעווה שנפל' : 'אני בודק מקורות אור חלופיים ומחירם',
-          'אני מתשאל את המנטור על המניע של הנבל'
-        ]);
-      } else if (botState.stage === 2) {
-        botState.stage = 3;
-        botState.usedSceneTypes.push('חומר/סדנה ואתגר שטח');
-        updateHeroSheetUI();
-        appendChatMessage(
-          'dm',
-          `<strong>שלב 3 — חציית הסף והמערה הפנימית</strong> (סוג סצנה: חומר/סדנה)<br><br>עברת את נקודת האל-חזור. הסביבה משתנה לסדנת מנגנונים ואבן עמוקה ב<strong>${currentQuest.location}</strong>. כאן אין "אויב מפתיע" משום מקום — רק התוצאה הישירה של המלכודת שהנבל <strong>${currentQuest.villain.name}</strong> בנה: <em>"${currentQuest.riddle}"</em><br>כל טעות כאן תעלה במשאבים פיזיים.`,
-          { label: `בדיקת הכנה ולוגיקה: ${d20}+${bonus}=${total}${penaltyNote}`, good: total >= 12 }
-        );
-        setQuickActions([
-          'אני פותר את החידה תוך ניצול הציוד שברשותי',
-          'אני משנה גישה ומחפש פגם מכני במבנה',
-          'אני לומד את דפוסי הפעולה של האזור לפני העימות'
-        ]);
-      } else if (botState.stage === 3) {
-        botState.stage = 4;
-        botState.usedSceneTypes.push('עימות ולחץ ישיר');
+      } else if (isFightPrep && botState.scenesInStage >= 2) {
+        // Only open boss/combat encounter when tension actually built up!
+        botState.stage = Math.min(4, Math.max(botState.stage, 3));
         botState.enemy = {
           name: currentQuest.boss.name,
           ac: currentQuest.boss.ac,
@@ -2622,53 +2771,69 @@
           attack: currentQuest.boss.attack
         };
         playTone('hit');
-        updateHeroSheetUI();
-        appendChatMessage(
-          'dm',
-          `<strong>שלב 4 — המבחן הגדול</strong> (סוג סצנה: עימות טקטי)<br><br>המנגנון שפתרת חשף את הגישה הישירה אל <strong>${botState.enemy.name}</strong> — שומרו המוכר של ${currentQuest.villain.name}. אין כאן כוח פלאי שיציל אותך: השרידה שלך תלויה בשימוש חכם בשטח, בטיפול בפציעות ובהתאמה טקטית!`,
-          { label: `בדיקת יוזמה: ${d20}+${bonus}=${total}${penaltyNote}`, good: total >= 11 }
-        );
-        setQuickActions(['אני מנצל מחסה ותוקף טקטית', 'אני מפעיל לחץ על נקודת התורפה', 'אני שותה שיקוי ריפוי']);
-      } else if (botState.stage === 4) {
-        botState.stage = 5;
-        botState.usedSceneTypes.push('הכרעה והשפעה על העולם');
-        botState.realChoiceMade = true;
-        updateHeroSheetUI();
-        appendChatMessage(
-          'dm',
-          `<strong>שלב 5 — התחייה והחזרה עם השיקוי</strong> (סוג סצנה: הכרעה והשלכה)<br><br>שילמת מחיר פיזי וטקטי, אבל עמדת בלחץ בזכות התאמה ושיקול דעת ולא בזכות נס. חזרת אל אנשי העמק עם הוכחה חותכת והשפעה ממשית על גורל המקום: הבחירה שלך שינתה את מאזן הכוחות מול <strong>${currentQuest.villain.name}</strong> — ומה שהושג כרוך כעת באחריות להמשיך לשמור על השינוי.<br><br><em>בדיקת איכות סיפורית הושלמה: שינוי ממשי בדמות, השפעה על הסביבה, עקביות חפצים וגיוון שלבים.</em>`,
-          { label: `הכרעה הושלמה • 5/5 שלבים`, good: true }
-        );
-        setQuickActions(['המשך עלילה ◀', 'אני נשאר לסקור את ההשלכות על העמק', 'צור לי הרפתקה חדשה לגמרי']);
+        sceneBody = `${pick(sensoryOpeners)}<br><br>ההתגרות והצעדים שלך מוציאים מן האפלה את <strong>${botState.enemy.name}</strong> — שומרו של ${vil}! הנשק שלו נמשך בקול מתכת חד, והמרחק ביניכם מצטמצם בבת אחת.<br>כאן כל תנועה, מחסה או שימוש בציוד יקבעו אם תשרוד את המפגש.`;
+        rollLabel = `יוזמת קרב: d20=${d20}+${bonus}=${total}${penaltyNote}`;
       } else {
-        // Auto-continue into a new connected chapter while preserving hero state & memory
-        botState.chapter = (botState.chapter || 1) + 1;
-        botState.stage = 1;
-        botState.enemy = null;
-        rotateStoryEffect();
-        const eff = STORY_EFFECTS[botState.currentEffectIndex % STORY_EFFECTS.length];
-        const hooks = [
-          `שמועה חדש מגיעה אל המחנה: חותם קדום נסדק במעמקי ${currentQuest.location} וחשף מנהרה שלא הופיעה במפה.`,
-          `שליח מותש מגיע עם פתק קרוע שמזכיר את מעשיך מהפרק הקודם — כוחותיו של ${currentQuest.villain.name} מתארגנים מחדש.`,
-          `לאחר רגע של שקט, אתה מבחין בתנועה לא שגרתית ליד הגשר הישן ובעקבות שמובילות אל סוד חדש.`,
-          `אחת מהחלטותיך מהפרק הקודם מתחילה להשפיע על תושבי האזור, ומציתה התפתחות שלא ציפית לה.`
+        // Open imaginative continuation tailored to the player's words
+        const twists = [
+          `לפתע אור לפיד רחוק נדלק במסדרון הצדדי, וצל ארוך נעצר בדיוק מול הקיר שבו כתוב סמל דומה לזה שראית קודם.`,
+          `מתוך הכניסה הצרה מגיעים קולות של חבורה קטנה שמחפשת משהו בחיפזון — ואתה יכול להקשיב, להתערב, או לעקוף אותם.`,
+          `הרצפה לידך שוקעת מילימטר אחד וחושפת סדק צר שממנו בוקע חום עדין וריח של נייר ישן.`,
+          `מעל הראש תלויה שרשרת חלודה שמחזיקה פעמון אבן שבור — מישהו קשר אליה חוט דק שממשיך פנימה אל תוך ${loc}.`
         ];
-        const nextHook = pick(hooks);
-        botState.memory.timeLabel = `פרק ${botState.chapter} • שלב 1`;
-        botState.usedSceneTypes.push(`פתיחת פרק ${botState.chapter}`);
-        updateHeroSheetUI();
-        updateMemoryUI();
+        sceneBody = `${pick(sensoryOpeners)}<br><br>המהלך שלך (<em>"${text.slice(0, 65)}"</em>) משנה את האווירה בחדר.<br>${pick(twists)}<br><br>${pick(npcMoments)}`;
+      }
+
+      // Quietly advance the HIGH-LEVEL background stage only every 3 meaningful scenes (never every message!)
+      if (!botState.enemy && botState.scenesInStage >= 3) {
+        botState.scenesInStage = 0;
+        if (botState.stage < 5) {
+          botState.stage += 1;
+          botState.usedSceneTypes.push(effNow.name);
+        } else {
+          botState.chapter = (botState.chapter || 1) + 1;
+          botState.stage = 1;
+          botState.usedSceneTypes.push(`פרק ${botState.chapter}`);
+        }
+      }
+
+      botState.memory.location = loc;
+      botState.memory.timeLabel = `פרק ${botState.chapter || 1} • סצנה ${botState.narrativeCount}`;
+      updateHeroSheetUI();
+      updateMemoryUI();
+      saveFullAppState();
+
+      const { proxyUrl: _aiProxy, apiKey: _aiKey } = getAiConfig();
+      if (_aiProxy || _aiKey) {
+        const pendingWrap = document.createElement('div');
+        pendingWrap.className = 'fade-up flex justify-end';
+        pendingWrap.innerHTML = `<div class="max-w-[85%] rounded-2xl border border-purple-500/35 bg-purple-950/35 px-4 py-2.5 text-xs text-purple-200">🤖 שליט המבוך (Gemini AI) כותב את המשך העלילה...</div>`;
+        const chatBox = document.getElementById('chatMessages');
+        chatBox.appendChild(pendingWrap);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        generateAiDmReply(text, d20, bonus, total, penaltyNote).then((aiReply) => {
+          pendingWrap.remove();
+          if (aiReply) {
+            const safeHtml = aiReply.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+            appendChatMessage('dm', safeHtml, { label: `Gemini AI • ${rollLabel}`, good: goodRoll });
+          } else {
+            appendChatMessage('dm', `${sceneBody}<br><br><span class="text-amber-200/90">מה הדמות שלך עושה עכשיו?</span>`, { label: `${rollLabel} (גיבוי מקומי)`, good: goodRoll });
+          }
+        });
+      } else {
         appendChatMessage(
           'dm',
-          `<strong>פרק ${botState.chapter} — העלילה ממשיכה!</strong> (אפקט: ${eff.name})<br><br>${nextHook}<br>מצב הגיבור, הציוד, הפציעות וההחלטות שלך ממשיכים איתך ישירות מהפרק הקודם.`,
-          { label: `מעבר אוטומטי לפרק ${botState.chapter}`, good: true }
+          `${sceneBody}<br><br><span class="text-amber-200/90">מה הדמות שלך עושה עכשיו?</span>`,
+          { label: rollLabel, good: goodRoll }
         );
-        setQuickActions([
-          'המשך עלילה ◀',
-          'אני בודק את הסימנים החדשים בשטח',
-          'אני שואל את התושבים מה השתנה'
-        ]);
       }
+
+      setQuickActions([
+        'אני מתקרב בשקט ומקשיב מה קורה בפנים',
+        'אני פונה לדמות שלפניי ושואל מה היא מסתירה',
+        'אני בוחן את הסימנים על הקיר והרצפה',
+        'המשך עלילה ◀'
+      ]);
     }
 
     document.getElementById('chatForm').addEventListener('submit', (e) => {
