@@ -1261,11 +1261,13 @@
     }
 
     // ===================== REAL GEMINI AI STORYTELLER =====================
+    const DEFAULT_AI_PROXY_URL = 'https://wmhspbcrkyvlpjosbwnm.supabase.co/functions/v1/dm-story';
     function getAiConfig() {
-      let proxyUrl = '';
+      let proxyUrl = DEFAULT_AI_PROXY_URL;
       let apiKey = '';
       try {
-        proxyUrl = (localStorage.getItem('dnd_ai_proxy_url_v1') || '').trim();
+        const savedProxy = (localStorage.getItem('dnd_ai_proxy_url_v1') || '').trim();
+        if (savedProxy) proxyUrl = savedProxy;
         apiKey = (localStorage.getItem('dnd_gemini_api_key_v1') || '').trim();
       } catch (e) {}
       return { proxyUrl, apiKey };
@@ -1885,7 +1887,7 @@
     try {
       const pEl = document.getElementById('aiProxyUrlInput');
       const kEl = document.getElementById('geminiApiKeyInput');
-      if (pEl) pEl.value = localStorage.getItem('dnd_ai_proxy_url_v1') || '';
+      if (pEl) pEl.value = localStorage.getItem('dnd_ai_proxy_url_v1') || DEFAULT_AI_PROXY_URL;
       if (kEl) kEl.value = localStorage.getItem('dnd_gemini_api_key_v1') || '';
     } catch (e) {}
     refreshAiStatusBadge();
