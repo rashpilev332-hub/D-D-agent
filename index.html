@@ -1316,14 +1316,28 @@
 
       try {
         if (proxyUrl) {
+          const headers = { 'Content-Type': 'application/json' };
+          if (typeof SUPABASE_PUBLISHABLE_KEY === 'string' && SUPABASE_PUBLISHABLE_KEY) {
+            headers['apikey'] = SUPABASE_PUBLISHABLE_KEY;
+            headers['Authorization'] = 'Bearer ' + SUPABASE_PUBLISHABLE_KEY;
+          }
           const resp = await fetch(proxyUrl, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify({ systemPrompt, userPrompt })
           });
-          if (!resp.ok) return null;
+          if (!resp.ok) {
+            window.__lastAiError = `HTTP ${resp.status}`;
+            return null;
+          }
           const data = await resp.json();
-          return data?.text || data?.reply || null;
+          const txt = data?.text || data?.reply || null;
+          if (!txt) {
+            window.__lastAiError = data?.error?.message || 'תגובה ריקה מ-dm-story';
+            return null;
+          }
+          window.__lastAiError = '';
+          return txt;
         }
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
         const resp = await fetch(endpoint, {
@@ -1335,10 +1349,16 @@
             generationConfig: { temperature: 0.9, maxOutputTokens: 450 }
           })
         });
-        if (!resp.ok) return null;
+        if (!resp.ok) {
+          window.__lastAiError = `Gemini HTTP ${resp.status}`;
+          return null;
+        }
         const data = await resp.json();
-        return data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+        const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+        if (!txt) window.__lastAiError = 'תגובה ריקה מ-Gemini';
+        return txt;
       } catch (e) {
+        window.__lastAiError = String(e?.message || 'שגיאת רשת/CORS').slice(0, 60);
         return null;
       }
     }
@@ -2819,7 +2839,7 @@
             const safeHtml = aiReply.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
             appendChatMessage('dm', safeHtml, { label: `Gemini AI • ${rollLabel}`, good: goodRoll });
           } else {
-            appendChatMessage('dm', `${sceneBody}<br><br><span class="text-amber-200/90">מה הדמות שלך עושה עכשיו?</span>`, { label: `${rollLabel} (גיבוי מקומי)`, good: goodRoll });
+            appendChatMessage('dm', `${sceneBody}<br><br><span class="text-amber-200/90">מה הדמות שלך עושה עכשיו?</span>`, { label: `${rollLabel} (גיבוי מקומי${window.__lastAiError ? ': ' + window.__lastAiError : ''})`, good: goodRoll });
           }
         });
       } else {
