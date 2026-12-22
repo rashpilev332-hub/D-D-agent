@@ -1339,7 +1339,7 @@
           window.__lastAiError = '';
           return txt;
         }
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
         const resp = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -3694,6 +3694,16 @@
     }
 
     function openAuthModal() {
+      if (!vaultCrypto.isUnlocked() && !pendingAuthEmail) {
+        try {
+          const savedAuth = JSON.parse(localStorage.getItem('dnd_vault_auth_v1') || 'null');
+          if (savedAuth && savedAuth.email) {
+            pendingAuthEmail = savedAuth.email;
+            const emInp = document.getElementById('manualEmailInput');
+            if (emInp) emInp.value = savedAuth.email;
+          }
+        } catch (e) {}
+      }
       updateAuthUI();
       try {
         const cid = localStorage.getItem('dnd_google_client_id');
