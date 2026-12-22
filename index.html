@@ -1937,10 +1937,16 @@
 
     // ===================== FULL PERSISTENCE ENGINE (PER USER) =====================
     function getFullStateKey() {
-      const em = (typeof vaultCrypto !== 'undefined' && vaultCrypto.userEmail)
+      let em = (typeof vaultCrypto !== 'undefined' && vaultCrypto.userEmail)
         ? vaultCrypto.userEmail.trim().toLowerCase()
-        : 'guest';
-      return `dnd_full_state_v1_${em}`;
+        : '';
+      if (!em) {
+        try {
+          const savedAuth = JSON.parse(localStorage.getItem('dnd_vault_auth_v1') || 'null');
+          if (savedAuth && savedAuth.email) em = savedAuth.email.trim().toLowerCase();
+        } catch (e) {}
+      }
+      return `dnd_full_state_v1_${em || 'guest'}`;
     }
 
     function saveFullAppState() {
@@ -1990,13 +1996,14 @@
           questTitle: currentQuest?.title || ''
         };
         localStorage.setItem(getFullStateKey(), JSON.stringify(snapshot));
+        localStorage.setItem('dnd_full_state_v1_last', JSON.stringify(snapshot));
       } catch (e) {}
     }
 
     function restoreFullAppState() {
       let snap = null;
       try {
-        snap = JSON.parse(localStorage.getItem(getFullStateKey()) || 'null');
+        snap = JSON.parse(localStorage.getItem(getFullStateKey()) || localStorage.getItem('dnd_full_state_v1_last') || 'null');
       } catch (e) { return false; }
       if (!snap) return false;
 
