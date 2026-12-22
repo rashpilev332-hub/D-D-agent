@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="vault_crypto.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
@@ -1020,7 +1021,10 @@
               <i data-lucide="lock" class="h-3.5 w-3.5"></i>
               מחלקת הצפנה פעילה: DungeonVaultCrypto
             </div>
-            <h3 class="font-fantasy text-xl font-bold text-white">אבטחה, הצפנת AES-GCM-256 והתחברות Google</h3>
+            <div class="flex flex-wrap items-center gap-2">
+          <h3 class="font-fantasy text-xl font-bold text-white">אבטחה, הצפנת AES-GCM-256 והתחברות Google</h3>
+          <span id="supabaseStatusBadge" class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">☁ Supabase מחובר</span>
+        </div>
             <p class="mt-1 text-xs text-slate-400">כל הנתונים הנכנסים מוצפנים ישירות בדפדפן באמצעות Web Crypto API, והסיסמה עוברת גיבוב PBKDF2-SHA256 עם 100,000 איטרציות ו-Salt אקראי.</p>
           </div>
           <span id="vaultStatusBadge" class="rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300">כספת נעולה / טרם הוגדרה סיסמה</span>
@@ -1028,7 +1032,7 @@
 
         <div class="mt-4 grid gap-4 md:grid-cols-2">
           <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-xs">
-            <div class="mb-2 font-bold text-amber-300">חיבור Google OAuth אמיתי (אופציונלי)</div>
+            <div class="mb-2 font-bold text-amber-300">חיבור Google OAuth רשמי (מומלץ לייצור)</div>
             <p class="text-slate-400">הדבק Google Client ID מ-Google Cloud Console כדי להפעיל את חלון הכניסה הרשמי של Google באתרך ב-Render.</p>
             <div class="mt-3 flex gap-2">
               <input id="googleClientIdInput" type="text" placeholder="xxxxx.apps.googleusercontent.com" class="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none" />
@@ -1100,7 +1104,7 @@
         <!-- Step 1: Google Sign-In -->
         <div id="authStep1" class="space-y-3">
           <p class="text-xs leading-relaxed text-slate-300">
-            חובה להתחבר עם חשבון Google לפני השימוש באתר. מיד לאחר מכן תבחר סיסמה אישית שתגובב ב-PBKDF2 ותצפין את הנתונים הנכנסים ב-AES-GCM-256.
+            יש להזין חשבון לפני הכניסה (אימות Google רשמי פעיל כאשר מוגדר Client ID; בלעדיו החיבור הוא זיהוי אימייל מקומי בדפדפן). לאחר מכן הסיסמה תגובב ב-PBKDF2 ותצפין את נתוני הדפדפן ב-AES-GCM-256.
           </p>
 
           <!-- Real Google Button container (renders when Client ID is saved) -->
@@ -1181,6 +1185,65 @@
     // Set the authorized editor's email address here (exact lowercase match).
     // Leave empty until configured by the site owner.
     const ADMIN_EDITOR_EMAIL = 'rashpilev332@gmail.com';
+
+    // ===================== SUPABASE CLOUD DATABASE =====================
+    const SUPABASE_URL = 'https://wmhspbcrkyvlpjosbwnm.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Ln-YNo3GFe-8hzVLvmupMA_XIL40si8';
+    const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+      : null;
+
+    async function loadAppSettingsFromCloud() {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('app_settings')
+          .select('principles')
+          .eq('id', 1)
+          .maybeSingle();
+        if (!error && data && data.principles) {
+          STORYTELLING_PRINCIPLES = {
+            ...STORYTELLING_PRINCIPLES,
+            ...data.principles,
+            toggles: { ...DEFAULT_STORYTELLING_PRINCIPLES.toggles, ...(data.principles.toggles || {}) }
+          };
+          persistAdminAndLearning();
+          if (typeof renderAdminPanel === 'function') renderAdminPanel();
+          showToast('הגדרות הבסיס נטענו מהענן (Supabase) ☁');
+        }
+      } catch (e) { /* table may not be initialized yet */ }
+    }
+
+    async function saveAppSettingsToCloud(principles) {
+      if (!supabaseClient) return { ok: false, reason: 'no_client' };
+      try {
+        const { error } = await supabaseClient
+          .from('app_settings')
+          .upsert({ id: 1, principles, updated_at: new Date().toISOString() });
+        if (error) return { ok: false, reason: error.message };
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, reason: String(e) };
+      }
+    }
+
+    async function saveHeroToCloud(snapshot) {
+      if (!supabaseClient) return;
+      try {
+        const { data: sessionData } = await supabaseClient.auth.getSession();
+        const user = sessionData?.session?.user;
+        if (!user) return;
+        await supabaseClient.from('characters').upsert({
+          user_id: user.id,
+          name: snapshot.hero.name || 'גיבור',
+          race: snapshot.hero.race || 'בן-אנוש',
+          hero_class: snapshot.hero.heroClass || 'לוחם',
+          level: parseInt(snapshot.hero.level || '1', 10) || 1,
+          stats: snapshot.hero,
+          updated_at: new Date().toISOString()
+        });
+      } catch (e) {}
+    }
 
     function isAuthorizedEditor() {
       if (!ADMIN_EDITOR_EMAIL) return false;
@@ -1719,6 +1782,7 @@
     function rotateStoryEffect() {
       botState.currentEffectIndex = (botState.currentEffectIndex + 1) % STORY_EFFECTS.length;
       updateMemoryUI();
+    loadAppSettingsFromCloud();
     }
 
     // ===================== FULL PERSISTENCE ENGINE (PER USER) =====================
@@ -2236,6 +2300,10 @@
           learningStats.likes += 1;
           const dom = getDominantStyle();
           learningStats.counts[dom] += 1;
+          learningStats.byQuest = learningStats.byQuest || {};
+          const qt = (currentQuest && currentQuest.title) ? currentQuest.title : 'הרפתקה פעילה';
+          learningStats.byQuest[qt] = learningStats.byQuest[qt] || { likes: 0, dislikes: 0, style: dom };
+          learningStats.byQuest[qt].likes += 1;
           persistAdminAndLearning();
           upBtn.classList.add('border-emerald-400', 'bg-emerald-500/20', 'text-emerald-200');
           upBtn.disabled = true;
@@ -2244,6 +2312,10 @@
         });
         downBtn.addEventListener('click', () => {
           learningStats.dislikes += 1;
+          learningStats.byQuest = learningStats.byQuest || {};
+          const qt = (currentQuest && currentQuest.title) ? currentQuest.title : 'הרפתקה פעילה';
+          learningStats.byQuest[qt] = learningStats.byQuest[qt] || { likes: 0, dislikes: 0, style: getDominantStyle() };
+          learningStats.byQuest[qt].dislikes += 1;
           persistAdminAndLearning();
           downBtn.classList.add('border-rose-400', 'bg-rose-500/20', 'text-rose-200');
           upBtn.disabled = true;
@@ -2387,8 +2459,21 @@
         return;
       }
 
+      // Official SRD 5.1 Long Rest (no active combat)
+      if ((lower.includes('מנוחה ארוכה') || lower.includes('ישן')) && (!botState.enemy || botState.enemy.hp <= 0)) {
+        botState.hp = botState.maxHp;
+        botState.deathSaves = { ok: 0, fail: 0 };
+        if (botState.conditions.length) botState.conditions = [];
+        botState.memory.timeLabel = `פרק ${botState.chapter || 1} • בוקר חדש`;
+        updateHeroSheetUI();
+        updateMemoryUI();
+        saveFullAppState();
+        appendChatMessage('dm', `<strong>מנוחה ארוכה (SRD 5.1):</strong> השבת את מלוא נק"פ (${botState.maxHp}/${botState.maxHp}), איפסת הצלות מוות והחלמת מפציעות זמניות. יום חדש מתחיל.`, { label: `מנוחה ארוכה — ${botState.maxHp} HP`, good: true });
+        return;
+      }
+
       // Potion action
-      if (lower.includes('שיקוי') || lower.includes('ריפוי') || lower.includes('רפא') || lower.includes('נח')) {
+      if (lower.includes('שיקוי') || lower.includes('ריפוי') || lower.includes('רפא')) {
         if (botState.potions > 0) {
           const heal = randInt(1, 4) + randInt(1, 4) + 2; // SRD 5.1: 2ק4 + 2
           botState.potions -= 1;
@@ -2421,10 +2506,15 @@
             const rewardGold = randInt(35, 80);
             botState.gold += rewardGold;
             botState.xp += 120;
-            if (botState.xp >= 150) {
+            // Official D&D 5e SRD 5.1 XP Thresholds (levels 1-20)
+            const SRD51_XP = [0,0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000];
+            while (botState.level < 20 && botState.xp >= SRD51_XP[botState.level + 1]) {
               botState.level += 1;
-              botState.maxHp += 6;
+              const lvlInp = document.getElementById('heroLevelInput');
+              if (lvlInp) lvlInp.value = botState.level;
+              syncSrdCharacterSheet(false);
               botState.hp = botState.maxHp;
+              showToast(`עלית לדרגה ${botState.level} לפי טבלת XP של SRD 5.1!`);
             }
             const defeatedName = botState.enemy.name;
             botState.enemy = null;
@@ -2970,6 +3060,7 @@
         autoAdapt: document.getElementById('toggleAutoAdapt').checked
       };
       persistAdminAndLearning();
+      saveAppSettingsToCloud(STORYTELLING_PRINCIPLES).then((r) => { if (r.ok) showToast('הגדרות הבסיס נשמרו גם בענן Supabase ☁'); });
       showToast('עקרונות הבוט נשמרו והופעלו מיידית!');
     });
 
@@ -3085,6 +3176,7 @@
         hp: botState.hp,
         maxHp: botState.maxHp,
         isHost: mpState.isHost,
+        dmMode: document.getElementById('roomDmModeSelect')?.value || 'ai',
         online: true
       };
     }
@@ -3458,7 +3550,7 @@
       const typed = document.getElementById('authEmailInput').value.trim();
       pendingAuthEmail = typed && typed.includes('@') ? typed : 'player.google@gmail.com';
       updateAuthUI();
-      showToast('חשבון Google אומת — בחר סיסמה להצפנת הכספת');
+      showToast(localStorage.getItem('dnd_google_client_id') ? 'חשבון Google אומת — בחר סיסמה להצפנת הכספת' : 'זוהה אימייל מקומי (ללא OAuth) — בחר סיסמה לכספת');
     });
 
     document.getElementById('emailContinueBtn')?.addEventListener('click', () => {
