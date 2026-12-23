@@ -1306,6 +1306,47 @@
       return `פרק ${botState.chapter || 1}, סצנה ${botState.narrativeCount || 1}, מיקום: ${botState.memory?.location || 'המבוא'}, פציעות: ${conds}, החלטות: ${decs || 'תחילת דרך'}`;
     }
 
+    let __autoContinueTimer = null;
+    let __autoContinueStreak = 0;
+
+    function cancelAutoContinue() {
+      if (__autoContinueTimer) {
+        clearTimeout(__autoContinueTimer);
+        __autoContinueTimer = null;
+      }
+      document.querySelectorAll('.auto-continue-chip').forEach((el) => el.remove());
+    }
+
+    function maybeAutoContinueStory(replyText, hadDynamicChoices = false) {
+      cancelAutoContinue();
+      if (botState.enemy && botState.enemy.hp > 0) return;
+      if (botState.hp <= 0) return;
+      if (__autoContinueStreak >= 2) return;
+      const plain = String(replyText || '').replace(/<[^>]+>/g, ' ').trim();
+      const hasQuestion = plain.includes('?') || /(מה תעשה|מה הדמות שלך עושה|בחר |איך תמשיך)/.test(plain);
+      if (hasQuestion || hadDynamicChoices) {
+        __autoContinueStreak = 0;
+        return;
+      }
+      const chatBox = document.getElementById('chatMessages');
+      if (!chatBox) return;
+      const chip = document.createElement('div');
+      chip.className = 'auto-continue-chip fade-up flex justify-center py-1';
+      chip.innerHTML = `<div class="inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-amber-500/10 px-3 py-1 text-[11px] text-amber-200"><span>⏩ אין בחירה פתוחה — ממשיך אוטומטית בעוד 3 שניות...</span><button type="button" class="stop-auto-btn rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-200 hover:bg-slate-700">עצור</button></div>`;
+      chatBox.appendChild(chip);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      chip.querySelector('.stop-auto-btn')?.addEventListener('click', () => {
+        cancelAutoContinue();
+        __autoContinueStreak = 0;
+        showToast('המשך אוטומטי נעצר');
+      });
+      __autoContinueTimer = setTimeout(() => {
+        cancelAutoContinue();
+        __autoContinueStreak += 1;
+        handlePlayerAction('המשך עלילה ◀');
+      }, 3000);
+    }
+
     function cancelActiveAiRequest() {
       if (__aiAbortController) {
         try { __aiAbortController.abort(); } catch (e) {}
@@ -1327,7 +1368,7 @@
     async function generateAiDmReply(playerText, d20, bonus, total, penaltyNote, onChunk = null) {
       const { proxyUrl, apiKey } = getAiConfig();
       if (!proxyUrl && !apiKey) return null;
-      if (__aiInFlight) cancelActiveAiRequest();
+      if (__aiInFlight) cancelActiveAiRequest(); cancelAutoContinue();
 
       const cacheKey = `${currentQuest?.title || ''}|${botState.chapter || 1}|${playerText}`;
       if (__aiPromptCache.has(cacheKey) && playerText.length > 6) {
@@ -1344,7 +1385,7 @@
       }).join('\n');
 
       const systemPrompt = [
-        'אתה שליט מבוך D&D 5e מהיר ויצירתי בעברית. בלי כותרות "שלב 1/2".',
+        'אתה שה"ם D&D 5e בעברית (storytelling_principles v1.1.0): בלי כותרות "שלב 1/2", כניסה מאוחרת לרגע חיכוך, גיאוגרפיה שמגבילה תנועה, דיאלוג אסימטרי כפעולה, אפס ניצחונות נקיים (כל הישג פותח עלות/חזית חדשה), דיוק פעלים בלי הסבר-יתר ובלי לחזור על תבנית.',
         `הרפתקה: ${currentQuest?.title || 'מבוך'} | מיקום: ${currentQuest?.location || 'מבוך'} | נבל: ${currentQuest?.villain?.name || 'יריב'}.`,
         `גיבור: ${s.race.name} ${s.classKey} דרגה ${s.level}, HP ${botState.hp}/${botState.maxHp}, AC ${botState.ac}. קובייה: d20=${d20}, סה"כ=${total}${penaltyNote}.`,
         `אפקט: ${eff.name}. כתוב 1-2 פסקאות חדות וחיות עם NPC/אווירה, וסיים בשורה: QUICK: פעולה1 | פעולה2 | פעולה3`
@@ -1492,15 +1533,19 @@
 
     // ===================== UNIQUE HERO NAME GENERATOR =====================
     const HERO_FIRST_NAMES = [
-      'אריאל', 'תורין', 'איתן', 'ליאור', 'דניאל', 'נדב', 'יונתן', 'עומר',
-      'אלדור', 'קאלן', 'רונאן', 'סילבן', 'תמר', 'יעל', 'נועם', 'אביעד',
-      'עידו', 'אורן', 'זוהר', 'ברק', 'ארז', 'גיא', 'שחר', 'ירין'
+      'תורגרים', 'קאלדור', 'מורת׳ן', 'אוריאון', 'פאלדריק', 'באלמור',
+      'קסנדר', 'דרייבן', 'ואריאן', 'סילברין', 'גאלריק', 'רוגאר',
+      'תאריון', 'אלדארין', 'בורין', 'דארגור', 'איגניס', 'זאפיר',
+      'אדריק', 'תאודן', 'סורין', 'ריינור', 'בריאק', 'אורוואן',
+      'אליאון', 'לוקריוס', 'גארות׳', 'מורקאי', 'ואלן', 'פיורין'
     ];
     const HERO_EPITHETS = [
-      'שומר הצל', 'מגן השחר', 'לוחם הסערה', 'צייד הכפור', 'רואה הכוכבים',
-      'נושא הלפיד', 'מלחך הרוח', 'שומר השער', 'חרב האבן', 'דורס האפלה',
-      'חוקר המבוך', 'קוטל הדרקונים', 'עוקב העננים', 'נביא האש', 'מפר הלחש',
-      'סופר המגילות', 'בן הברזל', 'מהלך הצללים', 'צעד שקט', 'להב הירח'
+      'קוטל-דרקונים', 'חושל-רונות', 'שובר-אזיקים', 'מהלך-תהום', 'דובר-צללים',
+      'להב-הכסף', 'עין-העורב', 'יד-הברזל', 'רוכב-גריפון', 'אוכל-אפר',
+      'שומר-האובליסק', 'מפר-הלחש', 'סופר-המגילות', 'נביא-גחלים', 'צעד-חרישי',
+      'בן-דרקון', 'אוחז-כוכב', 'חוצב-שחור', 'פושק-שערים', 'צייד-הרפאים',
+      'זקיף-השחר', 'נושא-הגחלת', 'עוקב-הערפל', 'מגן-המצודה', 'גואל-השבועות',
+      'שואל-הרוחות', 'מפלס-קריסטל', 'קורא-הכוכבים', 'סוחר-העתיקות', 'נוטר-הסדק'
     ];
     function getUsedHeroNameKey() {
       const em = (typeof vaultCrypto !== 'undefined' && vaultCrypto.userEmail) ? vaultCrypto.userEmail.trim().toLowerCase() : 'guest';
@@ -1560,7 +1605,32 @@
     // ===================== EDITABLE STORYTELLING PRINCIPLES & LEARNING ENGINE =====================
     const DEFAULT_STORYTELLING_PRINCIPLES = {
       framework: "storytelling_principles",
-      version: "1.0.0",
+      version: "1.1.0",
+      space_and_friction: {
+        active_geography: "התפאורה מגבילה תנועה, מסתירה קו ראייה או כופה סדר פעולות — לא רק אווירה.",
+        attention_economy: "סצנה מתמקדת ב-1-2 מוקדי לחץ; פרט שלא משפיע על החלטה לא מקבל זמן מסך.",
+        late_in_early_out: "פתיחה ברגע שהחיכוך כבר קיים וסגירה ברגע שהמאזן השתנה."
+      },
+      subtext_and_leverage: {
+        info_asymmetry: "לכל דמות יש אינטרס, נקודה עיוורת או עלות בהודאה — אף אחד לא עונה תשובה מלאה ונקייה בלי סיבה.",
+        speech_as_action: "כל משפט משנה עמדה, חושף פגיעות או סוגר אופציה — לא קריינות של רקע.",
+        costly_silence: "הימנעות מתשובה היא מהלך טקטי שמייצר חשד או אובדן זמן."
+      },
+      pacing_and_escalation: {
+        nonlinear_escalation: "העלאת סיכון דרך החלפת סוג הלחץ (זמן, חשיפה, משאב, אמון), לא רק אלימות.",
+        irreversibility: "העדפה להחלטות בלתי-הפיכות שמשנות את הלוח על פני איפוס נוח.",
+        tactical_breath: "האטה קצרה משרתת בדיקת מצב, טיפול בנזק או חישוב — לא נפילת מתח ריקה."
+      },
+      agency_and_cost: {
+        internal_rationality: "כל דמות פועלת מתוך היגיון, פחד או תועלת ברורים.",
+        temporary_alliances: "שיתוף פעולה נשען על אינטרס זמני עם תוקף ברור, לא נאמנות אוטומטית.",
+        cost_of_success: "הישג אמיתי פותח חזית חדשה או חושף חולשה — אפס ניצחונות נקיים ברצף."
+      },
+      prose_discipline: {
+        verbs_over_adjectives: "תאר שינוי דרך מה שזז, נשחק או מתעכב — לא סופרלטיבים.",
+        no_over_explaining: "אל תתרגם לקורא את המשמעות הפסיכולוגית אם הפעולה כבר הוכיחה אותה.",
+        register_consistency: "שמור על משלב לשוני אחיד בלי קלישאות או פאתוס."
+      },
       realism_and_tone: {
         no_romanticization: "לא לרוממם כאב, שינוי גופני, טראומה או אובדן; להציג מחיר ונטל אמיתיים.",
         grounded_consequences: "לכל פעולה, פציעה או טעות יש השלכות פיזיות, טקטיות ופסיכולוגיות שנמשכות הלאה.",
@@ -2685,6 +2755,8 @@
 
     function handlePlayerAction(rawText) {
       let text = (rawText || '').trim();
+      cancelAutoContinue();
+      if (text !== 'המשך עלילה ◀' && text !== 'ממשיך בעלילה') __autoContinueStreak = 0;
       const autoContinue = !text || /^(המשך|תמשיך|יאללה|קדימה|עוד|נו|אוקיי|סבבה|מה הלאה)[!.?]*$/.test(text);
       if (!text) text = 'ממשיך בעלילה';
 
@@ -2977,7 +3049,7 @@
         const chatBox = document.getElementById('chatMessages');
         chatBox.appendChild(pendingWrap);
         pendingWrap.querySelector('.cancel-ai-btn')?.addEventListener('click', () => {
-          cancelActiveAiRequest();
+          cancelActiveAiRequest(); cancelAutoContinue();
           pendingWrap.remove();
           showToast('הבקשה ל-AI בוטלה');
         });
@@ -2996,6 +3068,7 @@
             const speedTag = aiRes.cached ? 'מטמון מהיר' : `${(aiRes.latencyMs / 1000).toFixed(1)}s`;
             appendChatMessage('dm', safeHtml, { label: `Gemini AI • ${speedTag} • ${rollLabel}`, good: goodRoll });
             if (aiRes.actions && aiRes.actions.length) setQuickActions(aiRes.actions);
+            maybeAutoContinueStory(aiRes.text, !!(aiRes.actions && aiRes.actions.length));
           } else {
             appendChatMessage('dm', `${sceneBody}<br><br><span class="text-amber-200/90">מה הדמות שלך עושה עכשיו?</span>`, { label: `${rollLabel} (גיבוי מקומי${window.__lastAiError ? ': ' + window.__lastAiError : ''})`, good: goodRoll });
           }
