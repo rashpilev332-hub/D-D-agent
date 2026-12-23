@@ -1324,7 +1324,7 @@
       return { body, actions: actions.length ? actions : null };
     }
 
-    async function generateAiDmReply(playerText, d20, bonus, total, penaltyNote) {
+    async function generateAiDmReply(playerText, d20, bonus, total, penaltyNote, onChunk = null) {
       const { proxyUrl, apiKey } = getAiConfig();
       if (!proxyUrl && !apiKey) return null;
       if (__aiInFlight) cancelActiveAiRequest();
@@ -1337,29 +1337,26 @@
 
       const s = getHeroEffectiveStats();
       const eff = STORY_EFFECTS[botState.currentEffectIndex % STORY_EFFECTS.length];
-      // Send only last 6 compact messages + rolling summary for speed!
-      const recentChat = (botState.messages || []).slice(-6).map((m) => {
+      // Ultra-compact context for minimum latency!
+      const recentChat = (botState.messages || []).slice(-4).map((m) => {
         const plain = String(m.htmlText || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-        return `${m.sender === 'user' ? 'שחקן' : 'שה"ם'}: ${plain.slice(0, 190)}`;
+        return `${m.sender === 'user' ? 'שחקן' : 'שה"ם'}: ${plain.slice(0, 140)}`;
       }).join('\n');
 
       const systemPrompt = [
-        'אתה שליט מבוך (DM) יצירתי ומהיר של D&D 5e SRD 5.1 בעברית.',
-        'חוקי עלילה: אל תדפיס כותרות "שלב 1/2/3" ואל תקפוץ שלב בכל הודעה. תגיב בחופשיות עם אווירה חושית, NPC עם אופי וזיכרון, והשלכות הגיוניות.',
-        `הרפתקה: ${currentQuest?.title || 'מבצר אפר השמש'} | מיקום: ${currentQuest?.location || 'מבוך עתיק'} | נבל: ${currentQuest?.villain?.name || 'יריב מסתורי'}.`,
-        `דמות (SRD 5.1): ${document.getElementById('heroNameInput')?.value || 'הגיבור'}, ${s.race.name} ${s.classKey} דרגה ${s.level}, נק"פ ${botState.hp}/${botState.maxHp}, AC ${botState.ac}, שליטה +${s.prof}.`,
-        `זיכרון קמפיין: ${getCompactCampaignSummary()}`,
-        `אפקט: ${eff.name}. קובייה (אל תמציא מספר אחר): d20=${d20}, תוסף=${bonus >= 0 ? '+'+bonus : bonus}, סה"כ=${total}${penaltyNote}.`,
-        'החזר 2 פסקאות קצרות וזורמות בעברית, וסיים בשורה אחת בדיוק בפורמט: QUICK: פעולה1 | פעולה2 | פעולה3'
+        'אתה שליט מבוך D&D 5e מהיר ויצירתי בעברית. בלי כותרות "שלב 1/2".',
+        `הרפתקה: ${currentQuest?.title || 'מבוך'} | מיקום: ${currentQuest?.location || 'מבוך'} | נבל: ${currentQuest?.villain?.name || 'יריב'}.`,
+        `גיבור: ${s.race.name} ${s.classKey} דרגה ${s.level}, HP ${botState.hp}/${botState.maxHp}, AC ${botState.ac}. קובייה: d20=${d20}, סה"כ=${total}${penaltyNote}.`,
+        `אפקט: ${eff.name}. כתוב 1-2 פסקאות חדות וחיות עם NPC/אווירה, וסיים בשורה: QUICK: פעולה1 | פעולה2 | פעולה3`
       ].join('\n');
 
-      const userPrompt = `תקציר אחרון:\n${recentChat}\n\nפעולת השחקן: ${playerText}`;
+      const userPrompt = `${recentChat}\nשחקן: ${playerText}`;
       const started = performance.now();
       __aiAbortController = new AbortController();
       __aiInFlight = true;
 
       try {
-        let rawText = null;
+        let rawText = '';
         if (proxyUrl) {
           const headers = { 'Content-Type': 'application/json' };
           if (typeof SUPABASE_PUBLISHABLE_KEY === 'string' && SUPABASE_PUBLISHABLE_KEY) {
@@ -1370,17 +1367,45 @@
             method: 'POST',
             headers,
             signal: __aiAbortController.signal,
-            body: JSON.stringify({ systemPrompt, userPrompt })
+            body: JSON.stringify({ systemPrompt, userPrompt, stream: true })
           });
           if (!resp.ok) {
             window.__lastAiError = `HTTP ${resp.status}`;
             return null;
           }
-          const data = await resp.json();
-          rawText = data?.text || data?.reply || null;
-          if (!rawText) {
-            window.__lastAiError = data?.error?.message || 'תגובה ריקה מ-dm-story';
-            return null;
+          const ctype = (resp.headers.get('content-type') || '').toLowerCase();
+          if (ctype.includes('text/event-stream') && resp.body) {
+            const reader = resp.body.getReader();
+            const dec = new TextDecoder();
+            let buf = '';
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              buf += dec.decode(value, { stream: true });
+              const lines = buf.split('\n');
+              buf = lines.pop() || '';
+              for (const line of lines) {
+                const t = line.trim();
+                if (!t.startsWith('data:')) continue;
+                const payload = t.slice(5).trim();
+                if (!payload || payload === '[DONE]') continue;
+                try {
+                  const j = JSON.parse(payload);
+                  const chunk = j?.text || j?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                  if (chunk) {
+                    rawText += chunk;
+                    if (onChunk) onChunk(rawText);
+                  }
+                } catch (e) {}
+              }
+            }
+          } else {
+            const data = await resp.json();
+            rawText = data?.text || data?.reply || '';
+            if (!rawText) {
+              window.__lastAiError = data?.error?.message || 'תגובה ריקה מ-dm-story';
+              return null;
+            }
           }
         } else {
           const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -1391,7 +1416,7 @@
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemPrompt }] },
               contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-              generationConfig: { temperature: 0.88, maxOutputTokens: 380 }
+              generationConfig: { temperature: 0.85, maxOutputTokens: 280, thinkingConfig: { thinkingBudget: 0 } }
             })
           });
           if (!resp.ok) {
@@ -1399,11 +1424,11 @@
             return null;
           }
           const data = await resp.json();
-          rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
-          if (!rawText) {
-            window.__lastAiError = 'תגובה ריקה מ-Gemini';
-            return null;
-          }
+          rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        }
+        if (!rawText) {
+          window.__lastAiError = 'תגובה ריקה מ-AI';
+          return null;
         }
         const latencyMs = Math.round(performance.now() - started);
         window.__lastAiError = '';
@@ -1411,18 +1436,11 @@
         const result = { text: parsed.body, actions: parsed.actions, latencyMs };
         if (playerText.length > 6) {
           __aiPromptCache.set(cacheKey, result);
-          if (__aiPromptCache.size > 20) {
-            const firstKey = __aiPromptCache.keys().next().value;
-            __aiPromptCache.delete(firstKey);
-          }
+          if (__aiPromptCache.size > 20) __aiPromptCache.delete(__aiPromptCache.keys().next().value);
         }
         return result;
       } catch (e) {
-        if (e && e.name === 'AbortError') {
-          window.__lastAiError = 'בוטל על ידי השחקן';
-        } else {
-          window.__lastAiError = String(e?.message || 'שגיאת רשת/CORS').slice(0, 60);
-        }
+        window.__lastAiError = (e && e.name === 'AbortError') ? 'בוטל על ידי השחקן' : String(e?.message || 'שגיאת רשת/CORS').slice(0, 60);
         return null;
       } finally {
         __aiInFlight = false;
@@ -2964,7 +2982,14 @@
           showToast('הבקשה ל-AI בוטלה');
         });
         chatBox.scrollTop = chatBox.scrollHeight;
-        generateAiDmReply(text, d20, bonus, total, penaltyNote).then((aiRes) => {
+        const liveTextEl = pendingWrap.querySelector('span');
+        generateAiDmReply(text, d20, bonus, total, penaltyNote, (partial) => {
+          if (liveTextEl) {
+            const cleaned = partial.split('QUICK:')[0].trim();
+            if (cleaned) liveTextEl.textContent = cleaned;
+            chatBox.scrollTop = chatBox.scrollHeight;
+          }
+        }).then((aiRes) => {
           pendingWrap.remove();
           if (aiRes && aiRes.text) {
             const safeHtml = aiRes.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
