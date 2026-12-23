@@ -168,6 +168,8 @@
     body.a11y-reduce-motion * { animation: none !important; transition: none !important; }
     body.a11y-high-contrast { filter: contrast(1.12); }
     body.a11y-high-contrast .glass-card { border-color: rgba(251, 191, 36, 0.55) !important; }
+    body.focus-mode header, body.focus-mode #heroSection, body.focus-mode footer { display: none !important; }
+    :focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; }
   </style>
 </head>
 <body class="antialiased selection:bg-amber-500/30 selection:text-amber-100">
@@ -414,6 +416,7 @@
                   <span id="storyEffectBadge" class="rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-2.5 py-1 text-[10px] font-bold text-indigo-200">אפקט: מסתורין וסקרנות</span>
                   <button id="softenSceneBtn" type="button" class="rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/25">דלג / רכך סצנה</button>
                   <button id="sessionSummaryBtn" type="button" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/25">סיכום מפגש</button>
+                  <button id="focusModeBtn" type="button" aria-label="מצב משחק ממוקד" class="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/20">מצב ממוקד</button>
                   <button id="resetBotBtn" class="flex items-center gap-1.5 rounded-lg border border-slate-600/80 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-200 transition hover:border-amber-400/50 hover:text-amber-300">
                     <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
                     התחל מחדש
@@ -497,7 +500,11 @@
 
             <div class="mb-2 flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-300">
               <span>חוקי D&amp;D 5e SRD 5.1 עברי רשמי</span>
-              <button id="rollSrdStatsBtn" type="button" class="rounded border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200 transition hover:bg-amber-500/25">גלגל 4ק6 (השלך נמוך)</button>
+              <div class="flex items-center gap-1">
+                <button id="rollSrdStatsBtn" type="button" class="rounded border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200 transition hover:bg-amber-500/25">גלגל 4ק6</button>
+                <button id="saveHeroSlotBtn" type="button" class="rounded border border-sky-400/40 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-200 hover:bg-sky-500/25">שמור דמות</button>
+                <button id="loadHeroSlotBtn" type="button" class="rounded border border-slate-500 bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-200 hover:bg-slate-700">טען</button>
+              </div>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
@@ -1289,32 +1296,70 @@
       }
     }
 
+    let __aiAbortController = null;
+    let __aiInFlight = false;
+    const __aiPromptCache = new Map();
+
+    function getCompactCampaignSummary() {
+      const decs = (botState.memory?.decisions || []).slice(-6).join(' | ');
+      const conds = (botState.conditions || []).map((c) => c.name).join(', ') || 'אין';
+      return `פרק ${botState.chapter || 1}, סצנה ${botState.narrativeCount || 1}, מיקום: ${botState.memory?.location || 'המבוא'}, פציעות: ${conds}, החלטות: ${decs || 'תחילת דרך'}`;
+    }
+
+    function cancelActiveAiRequest() {
+      if (__aiAbortController) {
+        try { __aiAbortController.abort(); } catch (e) {}
+        __aiAbortController = null;
+      }
+      __aiInFlight = false;
+    }
+
+    function parseAiQuickActions(rawText) {
+      if (!rawText) return { body: rawText, actions: null };
+      const idx = rawText.lastIndexOf('QUICK:');
+      if (idx === -1) return { body: rawText.trim(), actions: null };
+      const body = rawText.slice(0, idx).trim();
+      const tail = rawText.slice(idx + 6).trim();
+      const actions = tail.split('|').map((s) => s.trim()).filter((s) => s.length >= 3).slice(0, 3);
+      return { body, actions: actions.length ? actions : null };
+    }
+
     async function generateAiDmReply(playerText, d20, bonus, total, penaltyNote) {
       const { proxyUrl, apiKey } = getAiConfig();
       if (!proxyUrl && !apiKey) return null;
+      if (__aiInFlight) cancelActiveAiRequest();
+
+      const cacheKey = `${currentQuest?.title || ''}|${botState.chapter || 1}|${playerText}`;
+      if (__aiPromptCache.has(cacheKey) && playerText.length > 6) {
+        const cached = __aiPromptCache.get(cacheKey);
+        return { ...cached, latencyMs: 0, cached: true };
+      }
 
       const s = getHeroEffectiveStats();
       const eff = STORY_EFFECTS[botState.currentEffectIndex % STORY_EFFECTS.length];
-      const recentChat = (botState.messages || []).slice(-8).map((m) => {
+      // Send only last 6 compact messages + rolling summary for speed!
+      const recentChat = (botState.messages || []).slice(-6).map((m) => {
         const plain = String(m.htmlText || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-        return `${m.sender === 'user' ? 'שחקן' : 'שה"ם'}: ${plain.slice(0, 260)}`;
+        return `${m.sender === 'user' ? 'שחקן' : 'שה"ם'}: ${plain.slice(0, 190)}`;
       }).join('\n');
 
       const systemPrompt = [
-        'אתה שליט מבוך (DM) יצירתי, חי ואיכותי של D&D 5e SRD 5.1 בעברית.',
-        'חוקי עלילה מחייבים: אל תקפוץ שלב בכל הודעה ואל תדפיס כותרות כמו "שלב 1" או "שלב 2"! מעגל 5 השלבים הוא רק מצפן פנימי ברקע.',
-        'כתוב עלילה סוחפת, מקורית ומגוונת עם אווירה חושית, דמויות (NPC) עם דיאלוג אמין, השלכות אמיתיות ורמזים הוגנים. תמיד תן המשך עלילה גם אם השחקן שלח משפט קצר.',
-        `הרפתקה פעילה: ${currentQuest?.title || 'מבצר אפר השמש'} | מיקום: ${currentQuest?.location || 'מבוך עתיק'} | נבל: ${currentQuest?.villain?.name || 'יריב מסתורי'}.`,
-        `דמות השחקן (SRD 5.1): ${document.getElementById('heroNameInput')?.value || 'הגיבור'}, ${s.race.name} ${s.classKey} דרגה ${s.level}, נק"פ ${botState.hp}/${botState.maxHp}, AC ${botState.ac}, תוסף שליטה +${s.prof}.`,
-        `ציוד: ${botState.inventory.join(', ')}. חפצים שנפלו: ${botState.droppedItems.join(', ') || 'אין'}. פציעות: ${botState.conditions.map((c) => c.name).join(', ') || 'אין'}.`,
-        `אפקט סיפורי לסצנה זו: ${eff.name} (${eff.desc}). החלטות אחרונות: ${botState.memory.decisions.slice(-4).join(' | ') || 'התחלה'}.`,
-        `תוצאת קובייה חישובית (אל תמציא מספר אחר!): d20=${d20}, תוסף=${bonus >= 0 ? '+'+bonus : bonus}, סה"כ=${total}${penaltyNote}.`,
-        'החזר 2–3 פסקאות קצרות וזורמות בעברית (בלי כוכביות מיותרות ובלי כותרות שלב), וסיים בשאלה פתוחה קצרה לשחקן.'
+        'אתה שליט מבוך (DM) יצירתי ומהיר של D&D 5e SRD 5.1 בעברית.',
+        'חוקי עלילה: אל תדפיס כותרות "שלב 1/2/3" ואל תקפוץ שלב בכל הודעה. תגיב בחופשיות עם אווירה חושית, NPC עם אופי וזיכרון, והשלכות הגיוניות.',
+        `הרפתקה: ${currentQuest?.title || 'מבצר אפר השמש'} | מיקום: ${currentQuest?.location || 'מבוך עתיק'} | נבל: ${currentQuest?.villain?.name || 'יריב מסתורי'}.`,
+        `דמות (SRD 5.1): ${document.getElementById('heroNameInput')?.value || 'הגיבור'}, ${s.race.name} ${s.classKey} דרגה ${s.level}, נק"פ ${botState.hp}/${botState.maxHp}, AC ${botState.ac}, שליטה +${s.prof}.`,
+        `זיכרון קמפיין: ${getCompactCampaignSummary()}`,
+        `אפקט: ${eff.name}. קובייה (אל תמציא מספר אחר): d20=${d20}, תוסף=${bonus >= 0 ? '+'+bonus : bonus}, סה"כ=${total}${penaltyNote}.`,
+        'החזר 2 פסקאות קצרות וזורמות בעברית, וסיים בשורה אחת בדיוק בפורמט: QUICK: פעולה1 | פעולה2 | פעולה3'
       ].join('\n');
 
-      const userPrompt = `היסטוריה אחרונה:\n${recentChat}\n\nפעולת השחקן עכשיו: ${playerText}`;
+      const userPrompt = `תקציר אחרון:\n${recentChat}\n\nפעולת השחקן: ${playerText}`;
+      const started = performance.now();
+      __aiAbortController = new AbortController();
+      __aiInFlight = true;
 
       try {
+        let rawText = null;
         if (proxyUrl) {
           const headers = { 'Content-Type': 'application/json' };
           if (typeof SUPABASE_PUBLISHABLE_KEY === 'string' && SUPABASE_PUBLISHABLE_KEY) {
@@ -1324,6 +1369,7 @@
           const resp = await fetch(proxyUrl, {
             method: 'POST',
             headers,
+            signal: __aiAbortController.signal,
             body: JSON.stringify({ systemPrompt, userPrompt })
           });
           if (!resp.ok) {
@@ -1331,39 +1377,60 @@
             return null;
           }
           const data = await resp.json();
-          const txt = data?.text || data?.reply || null;
-          if (!txt) {
+          rawText = data?.text || data?.reply || null;
+          if (!rawText) {
             window.__lastAiError = data?.error?.message || 'תגובה ריקה מ-dm-story';
             return null;
           }
-          window.__lastAiError = '';
-          return txt;
+        } else {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: __aiAbortController.signal,
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+              generationConfig: { temperature: 0.88, maxOutputTokens: 380 }
+            })
+          });
+          if (!resp.ok) {
+            window.__lastAiError = `Gemini HTTP ${resp.status}`;
+            return null;
+          }
+          const data = await resp.json();
+          rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+          if (!rawText) {
+            window.__lastAiError = 'תגובה ריקה מ-Gemini';
+            return null;
+          }
         }
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const resp = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-            generationConfig: { temperature: 0.9, maxOutputTokens: 450 }
-          })
-        });
-        if (!resp.ok) {
-          window.__lastAiError = `Gemini HTTP ${resp.status}`;
-          return null;
+        const latencyMs = Math.round(performance.now() - started);
+        window.__lastAiError = '';
+        const parsed = parseAiQuickActions(rawText);
+        const result = { text: parsed.body, actions: parsed.actions, latencyMs };
+        if (playerText.length > 6) {
+          __aiPromptCache.set(cacheKey, result);
+          if (__aiPromptCache.size > 20) {
+            const firstKey = __aiPromptCache.keys().next().value;
+            __aiPromptCache.delete(firstKey);
+          }
         }
-        const data = await resp.json();
-        const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
-        if (!txt) window.__lastAiError = 'תגובה ריקה מ-Gemini';
-        return txt;
+        return result;
       } catch (e) {
-        window.__lastAiError = String(e?.message || 'שגיאת רשת/CORS').slice(0, 60);
+        if (e && e.name === 'AbortError') {
+          window.__lastAiError = 'בוטל על ידי השחקן';
+        } else {
+          window.__lastAiError = String(e?.message || 'שגיאת רשת/CORS').slice(0, 60);
+        }
         return null;
+      } finally {
+        __aiInFlight = false;
+        __aiAbortController = null;
       }
     }
 
-    function isAuthorizedEditor() {
+        function isAuthorizedEditor() {
       if (!ADMIN_EDITOR_EMAIL) return false;
       const activeEmail = (vaultCrypto.userEmail || '').trim().toLowerCase();
       return activeEmail === ADMIN_EDITOR_EMAIL.trim().toLowerCase();
@@ -1911,6 +1978,58 @@
       if (kEl) kEl.value = localStorage.getItem('dnd_gemini_api_key_v1') || '';
     } catch (e) {}
     refreshAiStatusBadge();
+    document.getElementById('focusModeBtn')?.addEventListener('click', () => {
+      document.body.classList.toggle('focus-mode');
+      showToast(document.body.classList.contains('focus-mode') ? 'מצב ממוקד פעיל — לחץ שוב להחזרה' : 'מצב רגיל הוחזר');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['rulesModal', 'securityModal'].forEach((id) => {
+          const m = document.getElementById(id);
+          if (m && !m.classList.contains('hidden')) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        });
+      }
+    });
+    document.getElementById('saveHeroSlotBtn')?.addEventListener('click', () => {
+      try {
+        const heroObj = {
+          name: document.getElementById('heroNameInput')?.value || 'גיבור',
+          race: document.getElementById('heroRaceSelect')?.value || 'בן-אנוש',
+          heroClass: document.getElementById('heroClassSelect')?.value || 'לוחם',
+          alignment: document.getElementById('heroAlignmentSelect')?.value || 'ניטראלי טוב',
+          level: document.getElementById('heroLevelInput')?.value || '1',
+          str: document.getElementById('statStr')?.value || '15',
+          dex: document.getElementById('statDex')?.value || '14',
+          con: document.getElementById('statCon')?.value || '13',
+          int: document.getElementById('statInt')?.value || '12',
+          wis: document.getElementById('statWis')?.value || '10',
+          cha: document.getElementById('statCha')?.value || '8'
+        };
+        const list = JSON.parse(localStorage.getItem('dnd_hero_slots_v1') || '[]');
+        const next = list.filter((h) => h.name !== heroObj.name);
+        next.unshift(heroObj);
+        localStorage.setItem('dnd_hero_slots_v1', JSON.stringify(next.slice(0, 8)));
+        showToast(`הדמות "${heroObj.name}" נשמרה ברשימת הדמויות!`);
+      } catch (e) {}
+    });
+    document.getElementById('loadHeroSlotBtn')?.addEventListener('click', () => {
+      try {
+        const list = JSON.parse(localStorage.getItem('dnd_hero_slots_v1') || '[]');
+        if (!list.length) { showToast('אין עדיין דמויות שמורות — לחץ "שמור דמות" קודם'); return; }
+        const names = list.map((h, i) => `${i + 1}. ${h.name} (${h.race} ${h.heroClass} דרגה ${h.level})`).join('\n');
+        const pickIdx = parseInt(prompt(`בחר מספר דמות לטעינה:\n${names}`, '1') || '0', 10) - 1;
+        const chosen = list[pickIdx];
+        if (!chosen) return;
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.value = v; };
+        setVal('heroNameInput', chosen.name); setVal('heroRaceSelect', chosen.race);
+        setVal('heroClassSelect', chosen.heroClass); setVal('heroAlignmentSelect', chosen.alignment);
+        setVal('heroLevelInput', chosen.level); setVal('statStr', chosen.str);
+        setVal('statDex', chosen.dex); setVal('statCon', chosen.con);
+        setVal('statInt', chosen.int); setVal('statWis', chosen.wis); setVal('statCha', chosen.cha);
+        syncSrdCharacterSheet(true); saveFullAppState();
+        showToast(`הדמות "${chosen.name}" נטענה בהצלחה!`);
+      } catch (e) {}
+    });
     document.getElementById('saveAiConfigBtn')?.addEventListener('click', () => {
       const pVal = (document.getElementById('aiProxyUrlInput')?.value || '').trim();
       const kVal = (document.getElementById('geminiApiKeyInput')?.value || '').trim();
@@ -2836,15 +2955,22 @@
       if (_aiProxy || _aiKey) {
         const pendingWrap = document.createElement('div');
         pendingWrap.className = 'fade-up flex justify-end';
-        pendingWrap.innerHTML = `<div class="max-w-[85%] rounded-2xl border border-purple-500/35 bg-purple-950/35 px-4 py-2.5 text-xs text-purple-200">🤖 שליט המבוך (Gemini AI) כותב את המשך העלילה...</div>`;
+        pendingWrap.innerHTML = `<div class="flex max-w-[85%] items-center gap-3 rounded-2xl border border-purple-500/35 bg-purple-950/35 px-4 py-2.5 text-xs text-purple-200"><span>🤖 Gemini AI חושב וכותב...</span><button type="button" class="cancel-ai-btn rounded border border-rose-400/40 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-200 hover:bg-rose-500/35">ביטול</button></div>`;
         const chatBox = document.getElementById('chatMessages');
         chatBox.appendChild(pendingWrap);
-        chatBox.scrollTop = chatBox.scrollHeight;
-        generateAiDmReply(text, d20, bonus, total, penaltyNote).then((aiReply) => {
+        pendingWrap.querySelector('.cancel-ai-btn')?.addEventListener('click', () => {
+          cancelActiveAiRequest();
           pendingWrap.remove();
-          if (aiReply) {
-            const safeHtml = aiReply.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
-            appendChatMessage('dm', safeHtml, { label: `Gemini AI • ${rollLabel}`, good: goodRoll });
+          showToast('הבקשה ל-AI בוטלה');
+        });
+        chatBox.scrollTop = chatBox.scrollHeight;
+        generateAiDmReply(text, d20, bonus, total, penaltyNote).then((aiRes) => {
+          pendingWrap.remove();
+          if (aiRes && aiRes.text) {
+            const safeHtml = aiRes.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+            const speedTag = aiRes.cached ? 'מטמון מהיר' : `${(aiRes.latencyMs / 1000).toFixed(1)}s`;
+            appendChatMessage('dm', safeHtml, { label: `Gemini AI • ${speedTag} • ${rollLabel}`, good: goodRoll });
+            if (aiRes.actions && aiRes.actions.length) setQuickActions(aiRes.actions);
           } else {
             appendChatMessage('dm', `${sceneBody}<br><br><span class="text-amber-200/90">מה הדמות שלך עושה עכשיו?</span>`, { label: `${rollLabel} (גיבוי מקומי${window.__lastAiError ? ': ' + window.__lastAiError : ''})`, good: goodRoll });
           }
